@@ -1,0 +1,1 @@
+// TODO Mouse interactions (dragging; clicking/stroking to interrupt current states; autonomous patrolling, jumping, or teleporting across the desktop)
