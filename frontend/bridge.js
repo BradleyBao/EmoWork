@@ -1,0 +1,1 @@
+// TODO Frontend-backend IPC bridge + keyboard shortcut debugger (press 1–6 during a demo to trigger all states)
