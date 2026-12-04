@@ -53,7 +53,6 @@ The current Tauri config opens a standard 800 x 600 window. A transparent, frame
 - `tauri.conf.json`: keep `frontendDist` pointed at `../frontend`. When the pet UI is ready, set transparent/frameless window options and verify dragging, focus, and close behavior on each OS. Expose the global Tauri API only if the chosen frontend module approach needs it.
 - `capabilities/default.json`: grant only the Tauri permissions used by the UI. Add window dragging or positioning permissions together with the code that calls them.
 - `Cargo.toml` and `Cargo.lock`: add dependencies when their code is introduced; keep the lockfile committed. `icons/` holds packaged app icons.
-- `run.sh` and `run.ps1`: check local prerequisites and launch `cargo tauri dev` from this directory. Keep installation steps and platform-specific requirements accurate.
 
 ### `src/models.rs` and `src/ffi/sensor.rs`
 
@@ -87,4 +86,6 @@ The current Tauri config opens a standard 800 x 600 window. A transparent, frame
 3. Add simulated sensor readings, activity classification, and routine persistence. Verify the UI can display the resulting directive.
 4. Connect the Windows DLL after its ABI is confirmed, then add optional AI dialogue. Keep the simulated path available for development on other platforms.
 
-`README.md` covers setup; this document assigns implementation work. Feature requirements belong in `docs/PRODUCT.md` when that file is added to this branch. Update this document when the actual IPC contract or native library contract is agreed.
+The root launchers `run.sh` and `run.ps1` check local prerequisites and launch `cargo tauri dev` from `src-tauri/`. See `README.md` for setup.
+
+This document assigns implementation work. Feature requirements belong in `docs/PRODUCT.md` when that file is added to this branch. Update this document when the actual IPC contract or native library contract is agreed.

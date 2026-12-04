@@ -13,7 +13,7 @@ EmoWork is a Tauri desktop app. This branch establishes the project layout; the 
 - `src-tauri/icons/`: desktop and mobile application icons.
 - `src-tauri/Cargo.toml` and `Cargo.lock`: Rust dependencies and their locked versions.
 - `src-tauri/tauri.conf.json`: Tauri window, bundle, and frontend path configuration.
-- `src-tauri/run.sh` and `run.ps1`: local launch and prerequisite checks for Unix and Windows.
+- `run.sh` and `run.ps1`: local launch and prerequisite checks for Unix and Windows.
 - `.github/workflows/`: GitHub Actions checks.
 - `.env`: local environment settings, ignored by Git; no app setting currently reads it.
 
@@ -22,7 +22,11 @@ EmoWork is a Tauri desktop app. This branch establishes the project layout; the 
 From the project root:
 
 ```sh
-./src-tauri/run.sh
+./run.sh
 ```
 
-On Windows, run `.\src-tauri\run.ps1` in PowerShell. Both scripts check for Rust and the Tauri CLI, install them if missing, and start `cargo tauri dev` from `src-tauri/`. The shell script also checks the system WebKitGTK dependency on Linux and Xcode Command Line Tools on macOS. The first run may need network access and system package installation.
+On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the Tauri CLI, install them if missing, and start `cargo tauri dev` from `src-tauri/`. The shell script also checks the system WebKitGTK dependency on Linux and Xcode Command Line Tools on macOS. The first run may need network access and system package installation.
+
+## Check Rust changes
+
+Run `./scripts/check.sh` from the project root before pushing. It runs the same checks as Rust CI: formatting, Clippy with warnings treated as errors, and tests. Use Bash with the Tauri system build dependencies installed. If you use rustup, install the required components with `rustup component add rustfmt clippy`.

@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+Set-Location -LiteralPath (Join-Path $PSScriptRoot "src-tauri")
 Write-Host "=== EmoWork Launch Check (Windows) ===" -ForegroundColor Cyan
 
 # Detect and auto install rust

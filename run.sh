@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "${BASH_SOURCE[0]}")/src-tauri"
 
 echo "=== EmoWork Launch Check ($(uname -s)) ==="
 
