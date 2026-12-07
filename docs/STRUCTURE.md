@@ -58,7 +58,8 @@ The current Tauri config opens a standard 800 x 600 window. A transparent, frame
 
 - In `models.rs`, define the Rust types exchanged between commands, events, and the engine. Add C-compatible sensor structs only after the external library's ABI is documented.
 - In `ffi/sensor.rs`, load and call the external sensor library behind a small safe Rust interface. Keep all unsafe code, symbol lookup, and platform-specific paths in this module.
-- Before connecting `exp_app.dll`, record its exported function names, struct layouts, ownership of returned memory, shutdown behavior, and supported Windows architectures. The binary and its packaging location are not established in this branch.
+- Copy the Windows collector build to `src-tauri/libs/OpenStudyKitCollectors.dll` and keep its original filename. Git ignores this local copy. The loader and release packaging are still pending.
+- Before connecting the DLL, record its exported function names, struct layouts, ownership of returned memory, shutdown behavior, and supported Windows architectures.
 - Provide a deliberate development data source for Linux/macOS and for a missing DLL on Windows. Label simulated readings clearly; do not silently treat them as real sensing.
 
 ### `src/engine/affective.rs`
