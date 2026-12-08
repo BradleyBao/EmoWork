@@ -1,0 +1,1 @@
+// TODO activity detection, emotion prediction, pet state (characteristics)

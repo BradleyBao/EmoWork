@@ -1,0 +1,92 @@
+# Project structure
+
+EmoWork is a Tauri v2 desktop companion. The frontend is plain HTML, CSS, and JavaScript; Rust handles system data, storage, and external services. Most files on this branch are placeholders. The tasks below describe the intended first implementation, not features that already work.
+
+Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommChenn`.
+
+## Frontend: `frontend/`
+
+`index.html` is the page Tauri loads. `app.js` is the entry point for the browser code. Keep rendering, input, and backend calls in their own modules so a character state change has one clear path through the app.
+
+### `index.html` and `style.css`
+
+- Add the pet canvas, dialogue bubble, and active mood check-in controls for happy, calm, tired, and stressed. Give controls labels that can be read by assistive technology.
+- Load `sprite.js`, `animator.js`, `interaction.js`, `bridge.js`, and `app.js` in an order that matches their dependencies. Use one module system consistently.
+- Style the pet and controls for a small desktop window. Keep pixel edges crisp, and check that dialogue and mood choices fit at the configured window size.
+- Coordinate transparent window styling with `tauri.conf.json`; CSS alone cannot remove the native window frame.
+
+### `sprite.js`
+
+- Define the pixel data and personality palettes for the character, facial expressions, and held props for water, grass, and calendar reminders.
+- Export data that the renderer can consume without knowing how a prop was triggered. Keep animation timing and DOM access elsewhere.
+- Start with one character and a small set of expressions; add customization after the first character renders correctly.
+
+### `animator.js`
+
+- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, and interacting.
+- Implement breathing, blinking, walking, jumping, sleeping, and teleport effects. Make interactions interrupt idle or movement immediately.
+- Draw eye tracking, expressions, and sleep particles from the current state. Keep the frame rate and animation timing independent of the routine polling interval.
+- Draw expressions and props from `sprite.js`. Resize the canvas for device pixel ratio without blurring the pixels.
+- Provide a small API for state changes so `interaction.js` and `bridge.js` do not draw directly.
+
+### `interaction.js`
+
+- Handle clicks, pointer movement, and dragging inside the app window. Pass resulting actions to the animator and, when needed, the bridge.
+- Add touch or rub detection only after the basic click and drag behavior works. Ask the animator to start autonomous patrols, hops, or teleports; keep their timing with character state logic so two modules do not compete to move it.
+- Test window dragging and cursor tracking on each supported OS. A webview cannot observe the entire desktop without native support.
+
+### `bridge.js` and `app.js`
+
+- Keep Tauri command names, event names, and payload conversion in `bridge.js`. Report user actions and mood check-ins to Rust; receive pet state, reminder, and dialogue updates from Rust.
+- Make the frontend usable in a normal browser with a small local stub or clear disabled state when Tauri is absent.
+- In `app.js`, initialize the renderer, input handlers, and bridge once. Add the planned `1`-`6` demo shortcuts for idle, walking, sleeping, water, grass, and mood check-in; keep them separate from normal input.
+- Agree on one payload shape with the Rust owners before wiring the first event. Do not invent parallel frontend-only and Rust-only state names.
+
+## Rust and Tauri: `src-tauri/`
+
+The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor DLL and OpenAI integration are not implemented yet.
+
+### App setup and configuration
+
+- `src/main.rs`: keep the desktop executable entry point and call `app_lib::run()`.
+- `src/lib.rs`: register commands and shared state, start and stop background work with the app lifecycle, and emit updates to the frontend. Keep classification and persistence logic in the engine modules.
+- `tauri.conf.json`: keep `frontendDist` pointed at `../frontend`. When the pet UI is ready, set transparent/frameless window options and verify dragging, focus, and close behavior on each OS. Expose the global Tauri API only if the chosen frontend module approach needs it.
+- `capabilities/default.json`: grant only the Tauri permissions used by the UI. Add window dragging or positioning permissions together with the code that calls them.
+- `Cargo.toml` and `Cargo.lock`: add dependencies when their code is introduced; keep the lockfile committed. `icons/` holds packaged app icons.
+
+### `src/models.rs` and `src/ffi/sensor.rs`
+
+- In `models.rs`, define the Rust types exchanged between commands, events, and the engine. Add C-compatible sensor structs only after the external library's ABI is documented.
+- In `ffi/sensor.rs`, load and call the external sensor library behind a small safe Rust interface. Keep all unsafe code, symbol lookup, and platform-specific paths in this module.
+- Copy the Windows collector build to `src-tauri/libs/OpenStudyKitCollectors.dll` and keep its original filename. Git ignores this local copy. The loader and release packaging are still pending.
+- Before connecting the DLL, record its exported function names, struct layouts, ownership of returned memory, shutdown behavior, and supported Windows architectures.
+- Provide a deliberate development data source for Linux/macOS and for a missing DLL on Windows. Label simulated readings clearly; do not silently treat them as real sensing.
+
+### `src/engine/affective.rs`
+
+- Convert sensor readings into active, idle, and continuous-use states with explicit thresholds that can be tested.
+- If passive mood estimates are added, keep the rules and their inputs visible in this module. Do not present keyboard or window activity as a direct measurement of emotion.
+- Return a typed result to the rest of Rust; leave UI wording and character animation to the frontend.
+
+### `src/engine/routine.rs`
+
+- Accumulate active and rest time and record user-reported mood check-ins. Persist daily data under Tauri's app data directory, with a defined format and date rollover.
+- Schedule water, grass break, calendar, and check-in reminders from routine state. Define cooldowns so a timer does not repeat the same reminder every poll.
+- Produce a small directive for the UI, such as character state, prop, and message trigger. Keep the renderer's frame timing out of Rust.
+
+### `src/ai/openai.rs`
+
+- Build optional dialogue from a trigger, current routine context, and the selected character personality. Keep prompts and HTTP requests on the Rust side.
+- Read the API key from local configuration or the environment; never put it in frontend code or commit it. The existing `.env` file is ignored but is not wired into the app yet.
+- Set request timeouts and handle API errors. Return a short local fallback response when the key is absent or the service fails.
+
+## First integration path
+
+1. Render one character in `frontend/` and make click and idle states work without Rust events.
+2. Define one command payload and one Rust-to-frontend directive in `models.rs` and `bridge.js`. Use them for a mood check-in or reminder end to end.
+3. Add simulated sensor readings, activity classification, and routine persistence. Verify the UI can display the resulting directive.
+4. Connect the Windows DLL after its ABI is confirmed, then add optional AI dialogue. Keep the simulated path available for development on other platforms.
+
+The root launchers `run.sh` and `run.ps1` check local prerequisites and launch `cargo tauri dev` from `src-tauri/`. See `README.md` for setup.
+
+This document assigns implementation work. Feature requirements belong in `docs/PRODUCT.md` when that file is added to this branch. Update this document when the actual IPC contract or native library contract is agreed.
