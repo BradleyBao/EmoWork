@@ -5,3 +5,6 @@
 
 # Locally supplied Windows sensor library
 /libs/OpenStudyKitCollectors.dll
+
+# Locally supplied Apple Silicon collector
+/libs/OpenStudyKitCollectors.dylib
