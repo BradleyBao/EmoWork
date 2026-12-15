@@ -10,9 +10,10 @@
     "windows": [
       {
         "title": "EmoWork",
-        "width": 800,
-        "height": 600,
+        "width": 1920,
+        "height": 1080,
         "transparent": true,
+        "decorations": false,
         "alwaysOnTop": false,
         "resizable": true,
         "fullscreen": false
