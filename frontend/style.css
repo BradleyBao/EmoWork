@@ -17,8 +17,8 @@ html, body {
 }
 
 #pet-stage {
-  width: 100%;
-  height: 100%;
+  width: 80%;
+  height: 80%;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -61,7 +61,10 @@ html, body {
 
 #pet-canvas,
 #pet-placeholder {
-  position: absolute;
+  position: fixed;
+  right: 16px;
+  bottom: 52px;
+  z-index: 9999;
   width: 100%;
   height: 100%;
   object-fit: contain;
