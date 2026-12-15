@@ -1,33 +1,45 @@
 <!-- TODO All Internaction visual presentations, including transparent Canva for the pet, Pixel Like Dialog for conversation, and so on -->
 <!-- Please read docs/STRUCTURE.md for details -->
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EmoWork</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <main id="pet-stage" data-tauri-drag-region>
-    <!-- Dialogue bubble -->
-    <div id="dialogue-bubble" role="status" aria-live="polite">
-      How are you feeling right now?
-    </div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EmoWork</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "pixi.js": "./vendor/pixi.min.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- TODO All Interaction visual presentations, including transparent Canvas for the pet, Pixel Like Dialog for conversation, and so on -->
+    <!-- Please read docs/STRUCTURE.md for details -->
+    <main id="app" aria-label="EmoWork desktop companion">
+      <section aria-label="Companion canvas">
+        <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
+      </section>
 
-    <!-- Pet area: canvas for animation + rakko.png placeholder -->
-    <div id="pet-wrapper" data-tauri-drag-region>
-      <canvas id="pet-canvas" width="128" height="128" aria-label="EmoWork desktop pet Rakko"></canvas>
-      <img id="pet-placeholder" src="assets/rakko.png" alt="Rakko desktop pet" draggable="false" />
-    </div>
-  </main>
+      <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
+        <p id="dialogue-text"></p>
+      </aside>
 
-  <!-- Loaded in dependency order using standard deferred scripts -->
-  <script src="sprite.js" defer></script>
-  <script src="animator.js" defer></script>
-  <script src="interaction.js" defer></script>
-  <script src="bridge.js" defer></script>
-  <script src="app.js" defer></script>
-</body>
+      <section id="mood-checkin" aria-label="Mood check-in">
+        <button type="button" data-mood="happy" aria-label="Mood happy">Happy</button>
+        <button type="button" data-mood="calm" aria-label="Mood calm">Calm</button>
+        <button type="button" data-mood="tired" aria-label="Mood tired">Tired</button>
+        <button type="button" data-mood="stressed" aria-label="Mood stressed">Stressed</button>
+      </section>
+    </main>
+
+    <!-- Load in dependency order; keep one module style consistently -->
+    <script type="module" src="./sprite.js"></script>
+    <script type="module" src="./animator.js"></script>
+    <script type="module" src="./interaction.js"></script>
+    <script type="module" src="./bridge.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
 </html>
