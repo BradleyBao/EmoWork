@@ -18,10 +18,7 @@ fn local_dll_path_is_absolute_and_uses_the_original_filename() {
     );
 }
 
-#[cfg(not(any(
-    all(windows, target_arch = "x86_64"),
-    all(target_os = "macos", target_arch = "aarch64")
-)))]
+#[cfg(not(any(all(windows, target_arch = "x86_64"), target_os = "macos")))]
 #[test]
 fn native_open_explicitly_reports_unsupported_platform() {
     assert!(matches!(
@@ -137,10 +134,7 @@ fn explicit_shutdown_failure_is_reported_without_a_second_stop() {
     assert_eq!(stops.get(), 1);
 }
 
-#[cfg(any(
-    all(windows, target_arch = "x86_64"),
-    all(target_os = "macos", target_arch = "aarch64")
-))]
+#[cfg(any(all(windows, target_arch = "x86_64"), target_os = "macos"))]
 #[test]
 fn native_loader_rejects_text_file() {
     assert!(matches!(

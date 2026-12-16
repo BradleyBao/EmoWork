@@ -1,6 +1,6 @@
 # OpenStudyKit session activity (#10)
 
-The development adapter targets Windows x64 and Apple Silicon macOS using the C interface documented in the OpenStudyKit 0.2.0-alpha.2 distribution. Put the trusted build for the current platform under `src-tauri/libs/`, keeping the original name (`OpenStudyKitCollectors.dll` or `OpenStudyKitCollectors.dylib`). Git ignores both files. The development path is resolved relative to the build-time checkout. Distribution in an installed app is separate work.
+The development adapter targets Windows x64 and macOS (Intel and Apple Silicon) using the C interface documented in the OpenStudyKit 0.2.0-alpha.2 distribution. Put the trusted build for the current platform under `src-tauri/libs/`, keeping the original name (`OpenStudyKitCollectors.dll` or `OpenStudyKitCollectors.dylib`). On macOS, match the library to the running process. Use the x64 build for Intel or Rosetta and the arm64 build for native Apple Silicon. Git ignores both files. The development path is resolved relative to the build-time checkout. Distribution in an installed app is separate work.
 
 ## Engine interface
 

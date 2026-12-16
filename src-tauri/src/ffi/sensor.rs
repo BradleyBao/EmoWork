@@ -2,13 +2,7 @@
 
 use std::{error::Error, fmt, path::PathBuf, time::Duration};
 
-#[cfg(any(
-    test,
-    any(
-        all(windows, target_arch = "x86_64"),
-        all(target_os = "macos", target_arch = "aarch64")
-    )
-))]
+#[cfg(any(test, all(windows, target_arch = "x86_64"), target_os = "macos"))]
 use std::{fs, io, path::Path};
 
 /// Session state transitions from the collector. This is an owned Rust value.
@@ -38,7 +32,7 @@ pub enum SensorError {
 impl fmt::Display for SensorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::UnsupportedPlatform => write!(f, "this adapter needs Windows x64 or macOS arm64"),
+            Self::UnsupportedPlatform => write!(f, "this adapter needs Windows x64 or macOS"),
             Self::MissingDll(p) => write!(f, "collector library missing at {}", p.display()),
             Self::DllUnavailable { path, detail } => write!(
                 f,
@@ -67,17 +61,11 @@ pub struct Sensor {
 impl Sensor {
     /// Open the locally supplied collector from the development checkout.
     pub fn open() -> Result<Self, SensorError> {
-        #[cfg(any(
-            all(windows, target_arch = "x86_64"),
-            all(target_os = "macos", target_arch = "aarch64")
-        ))]
+        #[cfg(any(all(windows, target_arch = "x86_64"), target_os = "macos"))]
         {
             open_library(&library_path(), native::connect)
         }
-        #[cfg(not(any(
-            all(windows, target_arch = "x86_64"),
-            all(target_os = "macos", target_arch = "aarch64")
-        )))]
+        #[cfg(not(any(all(windows, target_arch = "x86_64"), target_os = "macos")))]
         {
             Err(SensorError::UnsupportedPlatform)
         }
@@ -107,13 +95,7 @@ impl Drop for Sensor {
     }
 }
 
-#[cfg(any(
-    test,
-    any(
-        all(windows, target_arch = "x86_64"),
-        all(target_os = "macos", target_arch = "aarch64")
-    )
-))]
+#[cfg(any(test, all(windows, target_arch = "x86_64"), target_os = "macos"))]
 fn library_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("libs")
@@ -124,13 +106,7 @@ fn library_path() -> PathBuf {
         })
 }
 
-#[cfg(any(
-    test,
-    any(
-        all(windows, target_arch = "x86_64"),
-        all(target_os = "macos", target_arch = "aarch64")
-    )
-))]
+#[cfg(any(test, all(windows, target_arch = "x86_64"), target_os = "macos"))]
 fn open_library(
     path: &Path,
     connect: impl FnOnce(&Path) -> Result<Box<dyn Backend>, SensorError>,
@@ -151,10 +127,7 @@ fn open_library(
     }
 }
 
-#[cfg(any(
-    all(windows, target_arch = "x86_64"),
-    all(target_os = "macos", target_arch = "aarch64")
-))]
+#[cfg(any(all(windows, target_arch = "x86_64"), target_os = "macos"))]
 mod native;
 
 #[cfg(test)]
