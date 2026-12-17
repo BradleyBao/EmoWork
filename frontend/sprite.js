@@ -20,7 +20,7 @@ export const CAMPUS_DUCK_SPRITE = {
     ],
     walking: [
       "./assets/duck/walk-0.png",
-      "./assets/duck/walk-1.jpeg",
+      "./assets/duck/walk-1.png",
     ],
     sleeping: [
       "./assets/duck/sleep-0.png",
