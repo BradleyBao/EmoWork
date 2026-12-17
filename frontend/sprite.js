@@ -36,6 +36,9 @@ export const CAMPUS_DUCK_SPRITE = {
     ],
     sleeping: [
       "./assets/duck/sleep-0.png",
+      "./assets/duck/sleep-1.png",
+      "./assets/duck/sleep-2.png",
+      "./assets/duck/sleep-3.png",
     ],
     interacting: [
       "./assets/duck/interact-trans-0.png",

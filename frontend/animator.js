@@ -9,7 +9,7 @@ const STATE_SPEEDS = {
   idle: 0.08,
   walking: 0.13,
   walk_quack: 0.10,
-  sleeping: 0.05,
+  sleeping: 0.06,
   interacting: 0.12,
 };
 
@@ -52,16 +52,16 @@ const STATE_FRAMES = {
 
   ],
   sleeping: [
-    { tex: 0, dy: -0.35 },
-    { tex: 0, dy: -0.2 },
     { tex: 0, dy: 0.0 },
-    { tex: 0, dy: 0.2 },
-    { tex: 0, dy: 0.35 },
-    { tex: 0, dy: 0.35 },
-    { tex: 0, dy: 0.2 },
+    { tex: 0, dy: -0.1 },
+    { tex: 1, dy: -0.15 },
+    { tex: 1, dy: -0.2 },
+    { tex: 2, dy: -0.25 },
+    { tex: 2, dy: -0.2 },
+    { tex: 3, dy: -0.1 },
+    { tex: 3, dy: 0.0 },
+    { tex: 0, dy: 0.1 },
     { tex: 0, dy: 0.0 },
-    { tex: 0, dy: -0.2 },
-    { tex: 0, dy: -0.35 },
   ],
   interacting: [
     { tex: 0, dy: 0.0 },
