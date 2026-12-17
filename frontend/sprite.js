@@ -21,11 +21,25 @@ export const CAMPUS_DUCK_SPRITE = {
     walking: [
       "./assets/duck/walk-0.png",
       "./assets/duck/walk-1.png",
+      "./assets/duck/walk-2.png",
+      "./assets/duck/walk-3.png",
+      "./assets/duck/walk-4.png",
+      "./assets/duck/walk-5.png",
+    ],
+    walk_quack: [
+      "./assets/duck/walk-0.png",
+      "./assets/duck/walk-1.png",
+      "./assets/duck/walk-quack-0.png",
+      "./assets/duck/walk-quack-1.png",
+      "./assets/duck/walk-quack-2.png",
+      "./assets/duck/walk-5.png",
     ],
     sleeping: [
       "./assets/duck/sleep-0.png",
     ],
     interacting: [
+      "./assets/duck/interact-trans-0.png",
+      "./assets/duck/interact-trans-1.png",
       "./assets/duck/interact-0.png",
     ],
   },
