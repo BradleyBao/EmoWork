@@ -1,12 +1,13 @@
 # EmoWork
 
-EmoWork is a Tauri desktop app. This branch establishes the project layout; the frontend files are currently empty placeholders, so the app does not yet have a visible interface.
+EmoWork is a Tauri desktop companion. Choose Happy, Calm, Tired or Stressed to get a reply and a new pose from the duck. Rust keeps the latest mood in memory until the app exits. Check-ins use local replies and require no account or API key.
 
 ## Project layout
 
 - `frontend/index.html`: entry page loaded into the Tauri window.
 - `frontend/app.js`: browser-side behavior and interaction.
-- `frontend/style.css`: browser-side styles.
+- `frontend/bridge.js` connects the mood controls to Tauri and supplies the browser preview.
+- `frontend/check-in.css` styles the dialogue, mood choices and demo controls.
 - `frontend/assets/`: images and other frontend assets.
 - `src-tauri/src/`: Rust entry point and native application behavior.
 - `src-tauri/capabilities/`: permissions granted to the frontend.
@@ -26,6 +27,22 @@ From the project root:
 ```
 
 On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the Tauri CLI, install them if missing, and start `cargo tauri dev` from `src-tauri/`. The shell script also checks the system WebKitGTK dependency on Linux and Xcode Command Line Tools on macOS. The first run may need network access and system package installation.
+
+## Try a check-in
+
+Choose Tired to see the duck sleep, then Calm to bring it back to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
+
+For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --directory frontend` from the project root and open `http://127.0.0.1:48763`. The preview labels simulated replies. Use the desktop app to test the Rust connection.
+
+## Check the frontend
+
+Run `npm --prefix frontend test` with Node.js 20 or newer for the bridge tests. They need no package installation. For browser integration tests, leave the preview server running and use a second terminal at the project root. Install Playwright under `tests/` to keep its files outside the packaged frontend.
+
+```sh
+npm install --prefix tests --no-save --package-lock=false playwright
+npx --prefix tests playwright install chromium
+node --test tests/browser.test.cjs
+```
 
 ## Check Rust changes
 
