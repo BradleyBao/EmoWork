@@ -12,7 +12,10 @@ const options = document.querySelector("#dialogue-options");
 const useOpenAI = document.querySelector("#use-openai");
 const personality = document.querySelector("#personality");
 const sharingNote = document.querySelector("#sharing-note");
-const replySource = document.querySelector("#reply-source");
+const replySource = document.createElement("small");
+replySource.id = "reply-source";
+replySource.hidden = true;
+dialogue.after(replySource);
 const moodDemo = controls.querySelector('[data-demo="mood"]');
 const checkInPrompt = "How are you feeling?";
 
