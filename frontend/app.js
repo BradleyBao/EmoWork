@@ -8,6 +8,11 @@ const dialogue = document.querySelector("#dialogue-text");
 const moods = document.querySelector("#mood-checkin");
 const controls = document.querySelector("#state-controls");
 const stateLabel = document.querySelector("#current-state");
+const options = document.querySelector("#dialogue-options");
+const useOpenAI = document.querySelector("#use-openai");
+const personality = document.querySelector("#personality");
+const sharingNote = document.querySelector("#sharing-note");
+const replySource = document.querySelector("#reply-source");
 const moodDemo = controls.querySelector('[data-demo="mood"]');
 const checkInPrompt = "How are you feeling?";
 
@@ -21,7 +26,16 @@ const animator = new DuckAnimator({
   },
 });
 
-function show({ state, message }) {
+const sources = {
+  openai: "OpenAI reply",
+  local: "Local reply",
+  missingkey: "Local reply · No API key configured",
+  fallback: "Local reply · OpenAI unavailable",
+};
+
+function show({ state, message, source }) {
+  replySource.textContent = sources[source] ?? "";
+  replySource.hidden = !replySource.textContent;
   dialogue.textContent = message;
   animator.setState(state);
 }
@@ -42,7 +56,7 @@ const demos = {
 };
 
 function runDemo(button) {
-  if (button.disabled) return;
+  if (controls.disabled || button.disabled) return;
   show(demos[button.dataset.demo]);
   if (button.dataset.demo === "mood") {
     moods.querySelector("button").focus();
@@ -106,21 +120,30 @@ async function start() {
     if (!event.persisted) pet.disconnect();
   });
   document.querySelector("#preview-note").hidden = !pet.preview;
+  options.hidden = pet.preview;
+  useOpenAI.checked = false;
+  useOpenAI.addEventListener("change", () => {
+    personality.disabled = !useOpenAI.checked;
+    sharingNote.hidden = !useOpenAI.checked;
+  });
   dialogue.textContent = checkInPrompt;
   moods.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-mood]");
     if (!button || moods.disabled) return;
     const restoreFocus = document.activeElement === button;
-    moods.disabled = true;
-    moodDemo.disabled = true;
+    moods.disabled = controls.disabled = options.disabled = true;
+    replySource.hidden = true;
+    if (useOpenAI.checked) dialogue.textContent = "Thinking…";
     try {
-      await pet.checkIn(button.dataset.mood);
+      await pet.checkIn(
+        button.dataset.mood,
+        useOpenAI.checked ? personality.value : undefined,
+      );
     } catch (error) {
       console.error("Mood check-in failed", error);
       dialogue.textContent = "Check-in failed. Please choose a mood to retry.";
     } finally {
-      moods.disabled = false;
-      moodDemo.disabled = false;
+      moods.disabled = controls.disabled = options.disabled = false;
       if (restoreFocus && document.activeElement === document.body)
         button.focus();
     }

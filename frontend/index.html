@@ -22,6 +22,7 @@
 
       <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
         <p id="dialogue-text"></p>
+        <small id="reply-source" hidden></small>
       </aside>
 
       <fieldset id="mood-checkin" aria-label="How are you feeling?" disabled>
@@ -29,6 +30,17 @@
         <button type="button" data-mood="calm">Calm</button>
         <button type="button" data-mood="tired">Tired</button>
         <button type="button" data-mood="stressed">Stressed</button>
+      </fieldset>
+      <fieldset id="dialogue-options" aria-label="Dialogue settings" hidden>
+        <label><input type="checkbox" id="use-openai" autocomplete="off" /> Use OpenAI</label>
+        <label>Personality
+          <select id="personality" disabled>
+            <option value="default">Playful</option>
+            <option value="calm">Calm</option>
+            <option value="energetic">Energetic</option>
+          </select>
+        </label>
+        <p id="sharing-note" hidden>Shares your mood, duck personality and minutes since your last check-in with OpenAI.</p>
       </fieldset>
       <p id="preview-note" hidden>Browser preview · Replies are simulated.</p>
 

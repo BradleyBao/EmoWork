@@ -1,6 +1,6 @@
 # EmoWork
 
-EmoWork is a Tauri desktop companion. Choose Happy, Calm, Tired or Stressed to get a reply and a new pose from the duck. Rust keeps the latest mood in memory until the app exits. Check-ins use local replies and require no account or API key.
+EmoWork is a Tauri desktop companion. Choose Happy, Calm, Tired or Stressed to get a reply and a new pose from the duck. Rust keeps the latest mood in memory until the app exits. Check-ins use local replies by default. Desktop users can opt into OpenAI dialogue.
 
 ## Project layout
 
@@ -16,7 +16,7 @@ EmoWork is a Tauri desktop companion. Choose Happy, Calm, Tired or Stressed to g
 - `src-tauri/tauri.conf.json`: Tauri window, bundle, and frontend path configuration.
 - `run.sh` and `run.ps1`: local launch and prerequisite checks for Unix and Windows.
 - `.github/workflows/`: GitHub Actions checks.
-- `.env`: local environment settings, ignored by Git; no app setting currently reads it.
+- `src-tauri/src/ai/openai.rs` handles optional OpenAI dialogue and fallback replies.
 
 ## Run locally
 
@@ -33,6 +33,16 @@ On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the T
 Choose Tired to see the duck sleep, then Calm to bring it back to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
 
 For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --directory frontend` from the project root and open `http://127.0.0.1:48763`. The preview labels simulated replies. Use the desktop app to test the Rust connection.
+
+## Optional OpenAI dialogue
+
+1. Set `OPENAI_API_KEY` in the environment before launching EmoWork or put it in `~/.config/emowork/.env`. Debug builds also read the ignored repository-root `.env`. Rust checks the environment first, then the debug file, then the user file. Restart after changing the key. Keep it out of `frontend/` and Git.
+2. In the desktop app, select **Use OpenAI**, choose Playful, Calm or Energetic, then click a mood. Each enabled check-in makes one API request and may incur API charges. The duck labels the result **OpenAI reply** or **Local reply**.
+3. Clear **Use OpenAI** for local replies. The setting starts off on each launch. The browser preview and demo keys always stay local.
+
+Enabled check-ins send the chosen mood, the personality instructions and whole minutes since the previous check-in in this session, including local check-ins. The first interval is empty. No activity collector data, previous moods or chat history are sent. The app sets `store` to `false` on the Responses API request. A missing key, connection failure, timeout or unusable response produces a local reply with the usual animation.
+
+The normal Rust suite uses synthetic data and a local HTTP server. To verify a configured key, run `cargo test --locked live_dialogue -- --ignored --nocapture` from `src-tauri/`. This opt-in test sends one synthetic Happy check-in to OpenAI and fails if it receives a fallback.
 
 ## Check the frontend
 

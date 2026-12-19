@@ -9,7 +9,7 @@ use tauri::{
 };
 
 fn app_with_pet() -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    let app = register(mock_builder())
+    let app = register_with(mock_builder(), Dialogue::offline())
         .build(mock_context(noop_assets()))
         .unwrap();
     let pet = WebviewWindowBuilder::new(&app, "main", Default::default())
@@ -68,6 +68,7 @@ fn each_mood_emits_one_reply_only_to_the_sender() {
         let (label, reply) = rx.try_recv().unwrap();
         assert_eq!(label, sender.label());
         assert_eq!(reply["state"], expected_state);
+        assert_eq!(reply["source"], "local");
         assert!(!reply["message"].as_str().unwrap().trim().is_empty());
         assert!(rx.try_recv().is_err());
         assert_eq!(*state.latest.lock().unwrap(), Some(mood));
@@ -83,6 +84,7 @@ fn invalid_input_preserves_the_previous_mood_without_emitting() {
     for invalid in [
         json!({}),
         json!({"mood":"unknown"}),
+        json!({"mood":"tired","personality":"invalid"}),
         json!({"mood":null}),
         json!({"mood":42}),
     ] {
@@ -108,4 +110,22 @@ fn app_exit_stops_the_worker_and_rejects_late_requests() {
         "Check-in unavailable"
     );
     assert_eq!(*state.latest.lock().unwrap(), None);
+}
+
+#[test]
+fn offline_check_in_emits_one_labeled_fallback_and_can_switch_to_local() {
+    let (_app, pet) = app_with_pet();
+    let (tx, rx) = mpsc::channel();
+    pet.listen("pet-directive", move |event| {
+        tx.send(serde_json::from_str::<Value>(event.payload()).unwrap())
+            .unwrap();
+    });
+    invoke(&pet, json!({"mood":"tired","personality":"energetic"})).unwrap();
+    let reply = rx.try_recv().unwrap();
+    assert_eq!(reply["source"], "missingkey");
+    assert_eq!(reply["state"], "sleeping");
+    assert_eq!(reply["message"], PetDirective::from(Mood::Tired).message);
+    invoke(&pet, json!({"mood":"calm"})).unwrap();
+    assert_eq!(rx.try_recv().unwrap()["source"], "local");
+    assert!(rx.try_recv().is_err());
 }

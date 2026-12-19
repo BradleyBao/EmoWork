@@ -159,3 +159,46 @@ summary span {
     flex: 1 0 40%;
   }
 }
+
+#app #dialogue-options[hidden] {
+  display: none;
+}
+
+#dialogue-options {
+  width: min(100%, 420px);
+  align-items: center;
+  justify-content: space-between;
+  color: #284e42;
+  font-size: 14px;
+}
+
+#dialogue-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+#use-openai {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #215a45;
+}
+
+#personality {
+  padding: 5px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #9abaac;
+  border-radius: 7px;
+}
+
+#sharing-note,
+#reply-source {
+  font:
+    13px/1.35 system-ui,
+    sans-serif;
+  color: #405e53;
+}

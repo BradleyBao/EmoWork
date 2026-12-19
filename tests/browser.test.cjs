@@ -34,6 +34,7 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
   const page = await openApp(t);
   const state = () => page.textContent("#current-state");
   assert.equal(await page.isVisible("#preview-note"), true);
+  assert.ok(await page.isHidden("#dialogue-options"));
   for (const [mood, pose, text] of [
     ["happy", "interacting", /wing flap/],
     ["calm", "idle", /company/],
@@ -164,4 +165,67 @@ test("failed desktop listener leaves demos usable and never fabricates a reply",
   await page.keyboard.press("2");
   assert.equal(await page.textContent("#current-state"), "walking");
   assert.match(await page.textContent("#preview-note"), /unavailable/);
+});
+
+test("OpenAI is opt-in, shows the response source and recovers after fallback", async (t) => {
+  const page = await openApp(t, () => {
+    window.calls = [];
+    window.__TAURI__ = {
+      event: {
+        async listen(_, handler) {
+          window.respond = (payload) => {
+            handler({ payload });
+            window.finish();
+          };
+          return () => {};
+        },
+      },
+      core: {
+        invoke(command, args) {
+          window.calls.push([command, args]);
+          return new Promise((resolve) => {
+            window.finish = resolve;
+          });
+        },
+      },
+    };
+  });
+  await page.setViewportSize({ width: 500, height: 500 });
+  const respond = async (source, message) => {
+    await page.evaluate((payload) => window.respond(payload), {
+      source,
+      message,
+      state: "sleeping",
+    });
+    await page.waitForSelector("#mood-checkin:enabled");
+    assert.equal(await page.textContent("#dialogue-text"), message);
+  };
+  assert.equal(await page.isChecked("#use-openai"), false);
+  assert.ok(await page.isDisabled("#personality"));
+  await page.check("#use-openai");
+  assert.ok(await page.isVisible("#sharing-note"));
+  await page.selectOption("#personality", "calm");
+  await page.click("[data-mood=tired]");
+  assert.match(await page.textContent("#dialogue-text"), /Thinking/);
+  assert.ok(await page.isDisabled("#use-openai"));
+  await page.keyboard.press("4");
+  assert.match(await page.textContent("#dialogue-text"), /Thinking/);
+  await respond("fallback", "Take a rest.");
+  assert.match(
+    await page.textContent("#reply-source"),
+    /Local reply.*unavailable/,
+  );
+  await page.selectOption("#personality", "energetic");
+  await page.click("[data-mood=tired]");
+  await respond("openai", "A little nap sounds lovely.");
+  assert.equal(await page.textContent("#reply-source"), "OpenAI reply");
+  await page.uncheck("#use-openai");
+  await page.click("[data-mood=tired]");
+  await respond("local", "Rest your eyes.");
+  assert.equal(await page.textContent("#reply-source"), "Local reply");
+  assert.deepEqual(await page.evaluate(() => window.calls), [
+    ["check_in_mood", { mood: "tired", personality: "calm" }],
+    ["check_in_mood", { mood: "tired", personality: "energetic" }],
+    ["check_in_mood", { mood: "tired" }],
+  ]);
 });

@@ -16,5 +16,6 @@ pub fn run() {
         .run(check_ins::on_event);
 }
 
+mod ai;
 mod check_ins;
 mod models;

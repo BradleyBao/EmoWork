@@ -39,13 +39,14 @@ export async function connectPet(
 
   return {
     preview,
-    async checkIn(mood) {
+    async checkIn(mood, personality) {
       if (!Object.hasOwn(previewReplies, mood)) throw new Error("Unknown mood");
       if (preview) {
         deliver(previewReplies[mood]);
       } else {
         // Rust sends the reply as an event to this window. The command returns ().
-        await api.core.invoke("check_in_mood", { mood });
+        const args = personality ? { mood, personality } : { mood };
+        await api.core.invoke("check_in_mood", args);
       }
     },
     disconnect() {

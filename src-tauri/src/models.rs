@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mood {
     Happy,
@@ -17,10 +17,28 @@ pub enum PetState {
     Sleeping,
 }
 
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Personality {
+    Default,
+    Calm,
+    Energetic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReplySource {
+    Local,
+    OpenAi,
+    MissingKey,
+    Fallback,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PetDirective {
     pub state: PetState,
-    pub message: &'static str,
+    pub message: String,
+    pub source: ReplySource,
 }
 
 impl From<Mood> for PetDirective {
@@ -34,6 +52,10 @@ impl From<Mood> for PetDirective {
                 "Want to take a slow breath together?",
             ),
         };
-        Self { state, message }
+        Self {
+            state,
+            message: message.into(),
+            source: ReplySource::Local,
+        }
     }
 }

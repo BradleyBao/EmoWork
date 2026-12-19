@@ -1,5 +1,7 @@
-use crate::models::{Mood, PetDirective};
+use crate::ai::openai::Dialogue;
+use crate::models::{Mood, Personality, PetDirective};
 use std::sync::Mutex;
+use std::time::Instant;
 use tauri::{Emitter, Manager, Runtime, State, WebviewWindow, async_runtime};
 use tokio::sync::{mpsc, oneshot};
 
@@ -8,6 +10,7 @@ const PET_DIRECTIVE: &str = "pet-directive";
 struct CheckIn<R: Runtime> {
     window: WebviewWindow<R>,
     mood: Mood,
+    personality: Option<Personality>,
     result: oneshot::Sender<Result<(), String>>,
 }
 
@@ -18,14 +21,26 @@ struct CheckIns<R: Runtime> {
 }
 
 impl<R: Runtime> CheckIns<R> {
-    fn start() -> Self {
+    fn start(dialogue: Dialogue) -> Self {
         // One consumer keeps replies in order and sleeps when no one checks in.
         let (pending, mut queue) = mpsc::channel::<CheckIn<R>>(8);
         let worker = async_runtime::spawn(async move {
+            let mut last_check_in: Option<Instant> = None;
             while let Some(request) = queue.recv().await {
                 let window = &request.window;
                 let state = window.state::<Self>();
-                let result = state.respond(window, request.mood);
+                let now = Instant::now();
+                let directive = dialogue
+                    .reply(
+                        request.mood,
+                        request.personality,
+                        last_check_in.map(|then| now.duration_since(then)),
+                    )
+                    .await;
+                let result = state.respond(window, request.mood, directive);
+                if result.is_ok() {
+                    last_check_in = Some(now);
+                }
                 let _ = request.result.send(result);
             }
         });
@@ -36,9 +51,14 @@ impl<R: Runtime> CheckIns<R> {
         }
     }
 
-    fn respond(&self, window: &WebviewWindow<R>, mood: Mood) -> Result<(), String> {
+    fn respond(
+        &self,
+        window: &WebviewWindow<R>,
+        mood: Mood,
+        directive: PetDirective,
+    ) -> Result<(), String> {
         window
-            .emit_to(window.label(), PET_DIRECTIVE, PetDirective::from(mood))
+            .emit_to(window.label(), PET_DIRECTIVE, directive)
             .map_err(|error| error.to_string())?;
         *self.latest.lock().map_err(|_| "Check-in unavailable")? = Some(mood);
         Ok(())
@@ -57,6 +77,7 @@ async fn check_in_mood<R: Runtime>(
     window: WebviewWindow<R>,
     state: State<'_, CheckIns<R>>,
     mood: Mood,
+    personality: Option<Personality>,
 ) -> Result<(), String> {
     let (result, reply) = oneshot::channel();
     state
@@ -64,6 +85,7 @@ async fn check_in_mood<R: Runtime>(
         .try_send(CheckIn {
             window,
             mood,
+            personality,
             result,
         })
         .map_err(|err| match err {
@@ -74,8 +96,12 @@ async fn check_in_mood<R: Runtime>(
 }
 
 pub(super) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    register_with(builder, Dialogue::configured())
+}
+
+fn register_with<R: Runtime>(builder: tauri::Builder<R>, dialogue: Dialogue) -> tauri::Builder<R> {
     builder
-        .manage(CheckIns::<R>::start())
+        .manage(CheckIns::<R>::start(dialogue))
         .invoke_handler(tauri::generate_handler![check_in_mood])
 }
 

@@ -44,11 +44,11 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ## Rust and Tauri: `src-tauri/`
 
-The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor DLL and OpenAI integration are not implemented yet.
+The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. Optional dialogue runs in Rust. The check-in path does not start the activity collector.
 
-### Mood check-in contract for #7 and #8
+### Mood check-in contract for #7, #8 and #13
 
-Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with a single `mood` argument. The command resolves without a payload after Rust emits one directive to the calling window. Use the event to update the dialogue text and call the animator's `setState` method.
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood` and an optional `personality`. Omit `personality` for a local reply. Passing `default` (Playful), `calm` or `energetic` requests OpenAI dialogue. The command resolves without a payload after Rust emits one directive to the calling window. Use the event to update the dialogue text and call the animator's `setState` method.
 
 | Input mood | Directive state |
 | ---------- | --------------- |
@@ -57,9 +57,9 @@ Register a listener for `pet-directive` in `frontend/bridge.js` before enabling 
 | tired      | sleeping        |
 | stressed   | interacting     |
 
-For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":"Want to rest your eyes for a minute?"}`. Use the message as plain text. Missing or unknown moods are rejected without emitting an event or replacing the last accepted mood.
+For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":"Want to rest your eyes for a minute?","source":"local"}`. Use the message as plain text. Missing or unknown moods and invalid personalities are rejected without emitting an event or replacing the last accepted mood.
 
-`src/check_ins.rs` handles check-ins in order on one background task. It waits for input, rejects submissions when the queue is full and stops on app exit. Only the latest mood is held in memory. The check-in path does not start the activity collector or contact an external service. The desktop app enables the global Tauri API for `bridge.js`. In a browser the same interface provides simulated replies. A failed desktop connection disables check-ins and leaves the animation demos available.
+`src/check_ins.rs` handles check-ins in order on one background task. It waits for input, rejects submissions when the queue is full and stops on app exit. The worker keeps the latest mood and check-in time in memory. The directive source is `local`, `openai`, `missingkey` or `fallback`. Only the message and source vary with the provider. Rust always maps mood to pose. The desktop app enables the global Tauri API for `bridge.js`. In a browser the same interface provides simulated replies. A failed desktop connection disables check-ins and leaves the animation demos available.
 
 ### App setup and configuration
 
@@ -91,16 +91,16 @@ For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":
 
 ### `src/ai/openai.rs`
 
-- Build optional dialogue from a trigger, current routine context, and the selected character personality. Keep prompts and HTTP requests on the Rust side.
-- Read the API key from local configuration or the environment; never put it in frontend code or commit it. The existing `.env` file is ignored but is not wired into the app yet.
-- Set request timeouts and handle API errors. Return a short local fallback response when the key is absent or the service fails.
+- The Rust client sends a mood check-in trigger, the reported mood, minutes since the previous check-in and a personality prompt to the Responses API using `gpt-4.1-mini`. The interval is session context. It does not measure time worked.
+- Read the key at launch as described in [the setup instructions](../README.md#optional-openai-dialogue). Keep requests, credentials and provider error bodies inside Rust.
+- Allow three seconds to connect and eight seconds total. Fall back to the existing local mood response on failure, refusal, empty text or a reply over 140 characters.
 
 ## First integration path
 
 1. Render one character in `frontend/` and make click and idle states work without Rust events.
 2. Define one command payload and one Rust-to-frontend directive in `models.rs` and `bridge.js`. Use them for a mood check-in or reminder end to end.
 3. Add simulated sensor readings, activity classification, and routine persistence. Verify the UI can display the resulting directive.
-4. Connect the Windows DLL after its ABI is confirmed, then add optional AI dialogue. Keep the simulated path available for development on other platforms.
+4. Connect the Windows DLL after its ABI is confirmed. Keep the simulated path available for development on other platforms.
 
 The root launchers `run.sh` and `run.ps1` check local prerequisites and launch `cargo tauri dev` from `src-tauri/`. See `README.md` for setup.
 
