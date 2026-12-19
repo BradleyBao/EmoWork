@@ -12,8 +12,10 @@
         "title": "EmoWork",
         "width": 500,
         "height": 500,
+        "x": 300,
+        "y": 300,
         "transparent": true,
-        "decorations": true,
+        "decorations": false,
         "alwaysOnTop": false,
         "resizable": true,
         "fullscreen": false

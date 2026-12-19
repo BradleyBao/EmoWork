@@ -51,6 +51,11 @@ html, body {
   bottom: 190px;
 }
 
+#state-controls {
+  position: fixed;
+  bottom: 250px;
+}
+
 #test-guide {
   background: rgba(255, 255, 255, 0.95);
 }
