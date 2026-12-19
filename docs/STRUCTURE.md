@@ -46,6 +46,21 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor DLL and OpenAI integration are not implemented yet.
 
+### Mood check-in contract (proposed for #7 and #8)
+
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with a single `mood` argument. The command resolves without a payload after Rust emits one directive to the calling window. Use the event to update the dialogue text and call the animator's `setState` method.
+
+| Input mood | Directive state |
+| ---------- | --------------- |
+| happy      | interacting     |
+| calm       | idle            |
+| tired      | sleeping        |
+| stressed   | interacting     |
+
+For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":"Want to rest your eyes for a minute?"}`. Use the message as plain text. Missing or unknown moods are rejected without emitting an event or replacing the last accepted mood.
+
+`src/check_ins.rs` handles check-ins in order on one background task. It waits for input, rejects submissions when the queue is full and stops on app exit. Only the latest mood is held in memory. The check-in path does not start the activity collector or contact an external service. The frontend hookup belongs to #8.
+
 ### App setup and configuration
 
 - `src/main.rs`: keep the desktop executable entry point and call `app_lib::run()`.
