@@ -1,1 +1,85 @@
 /* TODO Style for index.html */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+#pet-stage {
+  width: 80%;
+  height: 80%;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: grab;
+}
+
+#pet-stage:active {
+  cursor: grabbing;
+}
+
+/* Compact dialogue bubble */
+#dialogue-bubble {
+  width: 100%;
+  max-width: 220px;
+  width: fit-content;
+  background: #fffffff2;
+  color: #1e293b;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  word-wrap: break-word;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  position: fixed;
+  right: 130px;
+  bottom: 190px;
+}
+
+#state-controls {
+  position: fixed;
+  bottom: 250px;
+}
+
+#test-guide {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+/* Pet container & crisp pixel rendering */
+#pet-wrapper {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#pet-canvas,
+#pet-placeholder {
+  position: fixed;
+  right: 16px;
+  bottom: 52px;
+  z-index: 9999;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}

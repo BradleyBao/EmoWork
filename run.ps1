@@ -28,5 +28,14 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "[3/3] Launching EmoWork..." -ForegroundColor Cyan
 
-cargo tauri dev
+$rootDir = $PSScriptRoot
+
+try {
+    Set-Location "$rootDir\src-tauri"
+    cargo tauri dev
+}
+finally {
+    Set-Location $rootDir
+}
+
 exit $LASTEXITCODE
