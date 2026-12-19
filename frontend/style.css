@@ -68,7 +68,6 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  pointer-events: none; /* Allows dragging the window by clicking directly on Rakko */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
