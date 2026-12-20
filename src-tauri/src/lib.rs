@@ -1,15 +1,12 @@
-use tauri::Manager;
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-	        let window = app.get_webview_window("main").unwrap();
             #[cfg(target_os = "macos")]
             {
                 use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+                let window = app.get_webview_window("main").unwrap();
 
-                // 将原生指针转换为 &NSWindow 引用
                 let ns_window = window.ns_window().unwrap() as *mut NSWindow;
                 unsafe {
                     let ns_window = &*ns_window;
