@@ -7,18 +7,17 @@ pub fn run() {
 	        let window = app.get_webview_window("main").unwrap();
             #[cfg(target_os = "macos")]
             {
-                use cocoa::appkit::{NSWindow, NSWindowCollectionBehavior};
-                use cocoa::base::id;
+                use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
 
-                // 获取底层的 NSWindow 指针
-                let ns_window = window.ns_window().unwrap() as id;
+                // 将原生指针转换为 &NSWindow 引用
+                let ns_window = window.ns_window().unwrap() as *mut NSWindow;
                 unsafe {
-                    // 保留原有的集合行为，并追加 Stationary（防止点击桌面时被推走）和 CanJoinAllSpaces（在所有桌面空间显示）
+                    let ns_window = &*ns_window;
                     let mut behavior = ns_window.collectionBehavior();
-                    behavior |= NSWindowCollectionBehavior::NSWindowCollectionBehaviorStationary
-                        | NSWindowCollectionBehavior::NSWindowCollectionBehaviorCanJoinAllSpaces;
-                    
-                    ns_window.setCollectionBehavior_(behavior);
+                    behavior |= NSWindowCollectionBehavior::Stationary
+                        | NSWindowCollectionBehavior::CanJoinAllSpaces;
+
+                    ns_window.setCollectionBehavior(behavior);
                 }
             }
             if cfg!(debug_assertions) {
