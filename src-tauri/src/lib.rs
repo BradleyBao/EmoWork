@@ -1,3 +1,5 @@
+pub mod ffi;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     check_ins::register(tauri::Builder::default())

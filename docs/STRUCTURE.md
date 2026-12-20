@@ -44,7 +44,7 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ## Rust and Tauri: `src-tauri/`
 
-The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor DLL and OpenAI integration are not implemented yet.
+The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL and the OpenAI integration are pending.
 
 ### Mood check-in contract for #7 and #8
 
@@ -73,7 +73,7 @@ For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":
 
 - In `models.rs`, define the Rust types exchanged between commands, events, and the engine. Add C-compatible sensor structs only after the external library's ABI is documented.
 - In `ffi/sensor.rs`, load and call the external sensor library behind a small safe Rust interface. Keep all unsafe code, symbol lookup, and platform-specific paths in this module.
-- Copy the Windows collector build to `src-tauri/libs/OpenStudyKitCollectors.dll` and keep its original filename. Git ignores this local copy. The loader and release packaging are still pending.
+- Copy the Windows collector build to `src-tauri/libs/OpenStudyKitCollectors.dll` and keep its original filename. Git ignores this local copy. See the [collector handoff](WINDOWS-COLLECTOR.md) for the current adapter, diagnostic, and Windows checks. Release packaging is still pending.
 - Before connecting the DLL, record its exported function names, struct layouts, ownership of returned memory, shutdown behavior, and supported Windows architectures.
 - Provide a deliberate development data source for Linux/macOS and for a missing DLL on Windows. Label simulated readings clearly; do not silently treat them as real sensing.
 
