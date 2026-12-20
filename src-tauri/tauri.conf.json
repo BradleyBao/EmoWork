@@ -17,8 +17,8 @@
         "y": 300,
         "transparent": true,
         "decorations": false,
-        "alwaysOnTop": false,
-        "resizable": true,
+        "alwaysOnTop": true,
+        "resizable": false,
         "fullscreen": false
       }
     ],
