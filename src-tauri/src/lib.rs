@@ -5,6 +5,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+                use tauri::Manager;
                 let window = app.get_webview_window("main").unwrap();
 
                 let ns_window = window.ns_window().unwrap() as *mut NSWindow;
