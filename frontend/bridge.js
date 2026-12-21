@@ -54,3 +54,14 @@ export async function connectPet(
     },
   };
 }
+
+// Fixed commands only. The webview never supplies a file path or receives raw events.
+export function studyBridge(api = globalThis.__TAURI__) {
+  return {
+    preview: () => api.core.invoke("preview_study"),
+    start: (quick) => api.core.invoke("start_activity_demo", { quick }),
+    status: () => api.core.invoke("activity_status"),
+    stop: () => api.core.invoke("stop_activity_demo"),
+    participant: (action) => api.core.invoke("participant_action", { action }),
+  };
+}

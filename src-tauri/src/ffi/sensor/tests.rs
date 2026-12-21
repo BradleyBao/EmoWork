@@ -138,7 +138,7 @@ fn explicit_shutdown_failure_is_reported_without_a_second_stop() {
 #[test]
 fn native_loader_rejects_text_file() {
     assert!(matches!(
-        open_library(&fixture(), native::connect),
+        open_library(&fixture(), |path| native::connect(path, 60)),
         Err(SensorError::DllUnavailable { .. })
     ));
 }

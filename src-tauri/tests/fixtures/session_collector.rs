@@ -32,7 +32,7 @@ pub unsafe extern "C" fn osk_create(
         return -1;
     }
     let options = std::slice::from_raw_parts(options, length as usize);
-    if options != br#"{"recordLock":false,"recordSleep":false}"# {
+    if options != br#"{"recordLock":false,"recordSleep":false,"thresholdSeconds":60}"# {
         return -1;
     }
     handle.write(HANDLE);

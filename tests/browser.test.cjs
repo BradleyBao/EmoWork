@@ -35,6 +35,7 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
   const state = () => page.textContent("#current-state");
   assert.equal(await page.isVisible("#preview-note"), true);
   assert.ok(await page.isHidden("#dialogue-options"));
+  assert.ok(await page.isHidden("#study-open"));
   for (const [mood, pose, text] of [
     ["happy", "interacting", /wing flap/],
     ["calm", "idle", /company/],
@@ -228,4 +229,197 @@ test("OpenAI is opt-in, shows the response source and recovers after fallback", 
     ["check_in_mood", { mood: "tired", personality: "energetic" }],
     ["check_in_mood", { mood: "tired" }],
   ]);
+});
+
+function studyDesktop() {
+  window.calls = [];
+  window.activity = "waiting";
+  window.__TAURI__ = {
+    event: { listen: async () => () => {} },
+    core: {
+      async invoke(command, args = {}) {
+        window.calls.push([command, args]);
+        if (window.failCommand === command) throw "Study unavailable";
+        if (command === "preview_study") {
+          return {
+            participantInstalled: false,
+            study: {
+              title: "Reading <b>study</b>",
+              collectIdleActivity: true,
+              idleThresholdSeconds: 60,
+              timingMode: "Weekly",
+              weeklySessions: [
+                { day: 1, startTime: "06:30:00", endTime: "20:30:00" },
+              ],
+              dataDestination: "Csv",
+              requireVerificationCode: true,
+              collectKeyboardMetadata: true,
+              keyboardPreciseLogging: true,
+              collectMouseActivity: true,
+              collectWindowActivity: true,
+              recordSessionLock: true,
+              recordSystemSleep: true,
+            },
+          };
+        }
+        if (command === "activity_status") return window.activity;
+        return null;
+      },
+    },
+  };
+}
+
+test("study preview stays local, updates the duck and stops on exit", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.check("#use-openai");
+  await page.click("#study-open");
+  await page.waitForSelector("#study-toggle:enabled");
+  assert.equal(await page.textContent("#study-title"), "Reading <b>study</b>");
+  assert.deepEqual(await page.evaluate(() => window.calls), [
+    ["preview_study", {}],
+  ]);
+  assert.equal(await page.inputValue("#study-threshold"), "study");
+  await page.click("#study-toggle");
+  await page.waitForFunction(() =>
+    window.calls.some(([name]) => name === "activity_status"),
+  );
+  const status = page.locator("#study-status");
+  assert.doesNotMatch(await status.textContent(), /^(active|idle)\b/i);
+  await page.evaluate(() => (window.activity = "active"));
+  await status.filter({ hasText: /\bactive\b/i }).waitFor();
+  await page.evaluate(() => (window.activity = "idle"));
+  await status.filter({ hasText: /\bidle\b/i }).waitFor();
+  assert.equal(await page.textContent("#current-state"), "sleeping");
+  await page.click("#study-toggle");
+  await page.selectOption("#study-threshold", "quick");
+  await page.click("#study-toggle");
+  await page.click("#study-back");
+  await page.waitForSelector("#study-panel", { state: "hidden" });
+  assert.ok(await page.isVisible("#mood-checkin"));
+  const actions = await page.evaluate(() =>
+    window.calls.filter(([name]) => name !== "activity_status"),
+  );
+  assert.deepEqual(actions, [
+    ["preview_study", {}],
+    ["start_activity_demo", { quick: false }],
+    ["stop_activity_demo", {}],
+    ["start_activity_demo", { quick: true }],
+    ["stop_activity_demo", {}],
+  ]);
+});
+
+test("study errors allow retry and Participant handoff requires a click", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.evaluate(() => (window.failCommand = "preview_study"));
+  await page.click("#study-open");
+  await page.waitForSelector("#study-error[role=alert]");
+  assert.ok(await page.isHidden("#study-toggle:enabled"));
+  await page.evaluate(() => (window.failCommand = "start_activity_demo"));
+  await page.click("#study-retry");
+  await page.waitForSelector("#study-toggle:enabled");
+  assert.ok(await page.isHidden("#study-error"));
+  await page.click("#study-toggle");
+  await page.waitForSelector("#study-error");
+  assert.doesNotMatch(
+    await page.textContent("#study-status"),
+    /^(active|idle)\b/i,
+  );
+  assert.deepEqual(await page.evaluate(() => window.calls.map(([c]) => c)), [
+    "preview_study",
+    "preview_study",
+    "start_activity_demo",
+  ]);
+  if (await page.isHidden("#study-reveal"))
+    await page.click("#study-panel details summary");
+  await page.click("#study-reveal");
+  await page.click("#study-participant");
+  assert.deepEqual(await page.evaluate(() => window.calls.slice(-2)), [
+    ["participant_action", { action: "reveal" }],
+    ["participant_action", { action: "download" }],
+  ]);
+});
+
+test("a disconnected activity demo clears its pose and can restart", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.click("#study-open");
+  await page.evaluate(() => {
+    window.activity = "idle";
+  });
+  await page.click("#study-toggle");
+  await page.waitForSelector("#study-status[data-state=idle]");
+  await page.evaluate(() => {
+    window.failCommand = "activity_status";
+  });
+  await page.waitForSelector("#study-error");
+  assert.equal(await page.textContent("#current-state"), "idle");
+  assert.equal(await page.textContent("#study-status"), "Stopped");
+  await page.evaluate(() => {
+    window.failCommand = null;
+    window.activity = "active";
+  });
+  await page.click("#study-toggle");
+  await page.waitForSelector("#study-status[data-state=active]");
+  await page.keyboard.press("3");
+  assert.equal(await page.textContent("#current-state"), "idle");
+  await page.evaluate(() => {
+    window.activity = "stopped";
+  });
+  await page.waitForSelector("#study-status[data-state=stopped]");
+  assert.equal(await page.isEnabled("#study-threshold"), true);
+});
+
+test("no session collector disables the demo and still allows Participant handoff", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.evaluate(() => {
+    const { invoke } = window.__TAURI__.core;
+    window.__TAURI__.core.invoke = async (...args) => {
+      const result = await invoke(...args);
+      if (args[0] === "preview_study") {
+        result.study.collectIdleActivity = false;
+        result.participantInstalled = true;
+      }
+      return result;
+    };
+  });
+  await page.click("#study-open");
+  await page.waitForSelector("#study-toggle:disabled");
+  await page.click("#study-panel summary");
+  for (const [width, height] of [
+    [800, 600],
+    [500, 500],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(
+      await page
+        .locator("#app")
+        .evaluate((app) => app.scrollWidth <= app.clientWidth),
+    );
+  }
+  await page.click("#study-participant");
+  assert.deepEqual(await page.evaluate(() => window.calls), [
+    ["preview_study", {}],
+    ["participant_action", { action: "launch" }],
+  ]);
+});
+
+test("leaving the study never hides a failed stop", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.click("#study-open");
+  await page.click("#study-toggle");
+  await page.evaluate(() => {
+    window.failCommand = "stop_activity_demo";
+  });
+  await page.click("#study-back");
+  await page.waitForSelector("#study-error");
+  assert.equal(await page.textContent("#study-status"), "Stop unconfirmed");
+  assert.ok(await page.isVisible("#study-panel"));
+  await page.click("#study-retry");
+  await page.waitForSelector("#study-back:enabled");
+  assert.ok(await page.isVisible("#study-error"));
+  await page.evaluate(() => {
+    window.failCommand = null;
+  });
+  await page.click("#study-back");
+  await page.waitForSelector("#mood-checkin");
 });

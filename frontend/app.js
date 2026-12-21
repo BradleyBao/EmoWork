@@ -2,6 +2,7 @@ import { CAMPUS_DUCK_SPRITE } from "./sprite.js";
 import { DuckAnimator } from "./animator.js";
 import { setupDuckInteraction } from "./interaction.js";
 import { connectPet } from "./bridge.js";
+import { setupStudy } from "./study.js";
 
 const canvas = document.querySelector("#pet-canvas");
 const dialogue = document.querySelector("#dialogue-text");
@@ -124,6 +125,8 @@ async function start() {
   });
   document.querySelector("#preview-note").hidden = !pet.preview;
   options.hidden = pet.preview;
+  const studyButton = document.querySelector("#study-open");
+  if (!pet.preview) setupStudy(studyButton, show);
   useOpenAI.checked = false;
   useOpenAI.addEventListener("change", () => {
     personality.disabled = !useOpenAI.checked;
@@ -134,6 +137,7 @@ async function start() {
     const button = event.target.closest("[data-mood]");
     if (!button || moods.disabled) return;
     const restoreFocus = document.activeElement === button;
+    studyButton.disabled = true;
     moods.disabled = controls.disabled = options.disabled = true;
     replySource.hidden = true;
     if (useOpenAI.checked) dialogue.textContent = "Thinking…";
@@ -146,6 +150,7 @@ async function start() {
       console.error("Mood check-in failed", error);
       dialogue.textContent = "Check-in failed. Please choose a mood to retry.";
     } finally {
+      studyButton.disabled = false;
       moods.disabled = controls.disabled = options.disabled = false;
       if (restoreFocus && document.activeElement === document.body)
         button.focus();

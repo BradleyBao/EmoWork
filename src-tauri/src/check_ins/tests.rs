@@ -19,10 +19,14 @@ fn app_with_pet() -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {
 }
 
 fn invoke(pet: &WebviewWindow<MockRuntime>, body: Value) -> Result<Value, Value> {
+    command(pet, "check_in_mood", body)
+}
+
+fn command(pet: &WebviewWindow<MockRuntime>, name: &str, body: Value) -> Result<Value, Value> {
     get_ipc_response(
         pet,
         InvokeRequest {
-            cmd: "check_in_mood".into(),
+            cmd: name.into(),
             callback: CallbackFn(0),
             error: CallbackFn(1),
             url: if cfg!(windows) {
@@ -128,4 +132,50 @@ fn offline_check_in_emits_one_labeled_fallback_and_can_switch_to_local() {
     invoke(&pet, json!({"mood":"calm"})).unwrap();
     assert_eq!(rx.try_recv().unwrap()["source"], "local");
     assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn study_commands_are_inactive_until_started_and_reject_unknown_actions() {
+    let (_app, pet) = app_with_pet();
+    assert_eq!(
+        command(&pet, "activity_status", json!({})).unwrap(),
+        "stopped"
+    );
+    assert!(command(&pet, "participant_action", json!({"action":"unknown"})).is_err());
+    assert_eq!(
+        command(&pet, "stop_activity_demo", json!({})).unwrap(),
+        Value::Null
+    );
+}
+
+#[test]
+#[ignore = "loads the Desktop study and starts the local session sensor"]
+fn desktop_study_ipc() {
+    let (app, pet) = app_with_pet();
+    let run = |name, args| command(&pet, name, args);
+    let start = |quick| run("start_activity_demo", json!({"quick":quick}));
+    let status = || run("activity_status", json!({})).unwrap();
+    assert!(start(false).is_err());
+    let preview = run("preview_study", json!({})).unwrap();
+    assert_eq!(preview["study"]["collectIdleActivity"], true);
+    assert_eq!(status(), "stopped");
+    for quick in [false, true] {
+        start(quick).unwrap();
+        assert!(start(quick).is_err());
+        let mut reading = status();
+        for _ in 0..50 {
+            if reading != "waiting" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+            reading = status();
+        }
+        assert!(reading == "active" || reading == "idle");
+        if quick {
+            on_event(app.handle(), tauri::RunEvent::Exit);
+        } else {
+            run("stop_activity_demo", json!({})).unwrap();
+        }
+        assert_eq!(status(), "stopped");
+    }
 }

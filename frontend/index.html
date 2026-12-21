@@ -6,6 +6,7 @@
     <title>EmoWork</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./check-in.css" />
+    <link rel="stylesheet" href="./study.css" />
     <script type="importmap">
       {
         "imports": {
@@ -16,7 +17,8 @@
   </head>
   <body>
     <main id="app" aria-label="EmoWork desktop companion">
-      <section aria-label="Companion canvas">
+      <section id="duck-stage" aria-label="Companion canvas">
+        <span class="sleep-mark" aria-hidden="true">z Z</span>
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
       </section>
 
@@ -57,6 +59,48 @@
         </fieldset>
         <p>Press 1–6 or choose a demo. Click the idle duck to make it flap.</p>
       </details>
+      <button type="button" id="study-open" hidden>OpenStudyKit <span>Preview study →</span></button>
+
+      <section id="study-panel" aria-label="OpenStudyKit" hidden>
+        <header>
+          <button id="study-back" type="button">← Check-in</button>
+          <strong>OpenStudyKit</strong>
+        </header>
+        <div id="study-error" role="alert" hidden>
+          <p id="study-problem"></p>
+          <button type="button" id="study-retry">Reload study</button>
+        </div>
+        <div id="study-content" hidden>
+          <h1 id="study-title"></h1>
+          <p class="file-line">Desktop / EmoWork.osk <span>✓ Signature valid</span></p>
+          <p id="study-schedule"></p>
+          <section class="local-demo" aria-labelledby="demo-heading">
+            <div class="demo-line">
+              <h2 id="demo-heading">Local demo</h2>
+              <strong id="study-status" role="status">Stopped</strong>
+            </div>
+            <p>Only active and idle states, for up to 5 minutes. Nothing is saved or sent to OpenAI.</p>
+            <div class="demo-line">
+              <label>Idle after
+                <select id="study-threshold">
+                  <option value="study"></option>
+                  <option value="quick">5 sec (quick)</option>
+                </select>
+              </label>
+              <button type="button" id="study-toggle">Start demo</button>
+            </div>
+          </section>
+          <details>
+            <summary>Full study in Participant</summary>
+            <p id="study-scope"></p>
+            <p id="study-handoff"></p>
+            <div class="demo-line">
+              <button type="button" id="study-reveal">Show .osk file</button>
+              <button type="button" id="study-participant"></button>
+            </div>
+          </details>
+        </div>
+      </section>
     </main>
     <script type="module" src="./app.js"></script>
   </body>

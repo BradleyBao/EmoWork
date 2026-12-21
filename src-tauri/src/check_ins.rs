@@ -1,5 +1,6 @@
 use crate::ai::openai::Dialogue;
 use crate::models::{Mood, Personality, PetDirective};
+use crate::study;
 use std::sync::Mutex;
 use std::time::Instant;
 use tauri::{Emitter, Manager, Runtime, State, WebviewWindow, async_runtime};
@@ -69,6 +70,9 @@ pub(super) fn on_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::RunE
     // ExitRequested can be cancelled. Stop only when the app is actually exiting.
     if matches!(event, tauri::RunEvent::Exit) {
         app.state::<CheckIns<R>>().worker.abort();
+        if let Ok(mut session) = app.state::<Mutex<study::Session>>().lock() {
+            let _ = session.stop();
+        }
     }
 }
 
@@ -102,7 +106,15 @@ pub(super) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
 fn register_with<R: Runtime>(builder: tauri::Builder<R>, dialogue: Dialogue) -> tauri::Builder<R> {
     builder
         .manage(CheckIns::<R>::start(dialogue))
-        .invoke_handler(tauri::generate_handler![check_in_mood])
+        .manage(Mutex::new(study::Session::default()))
+        .invoke_handler(tauri::generate_handler![
+            check_in_mood,
+            study::preview_study,
+            study::start_activity_demo,
+            study::activity_status,
+            study::stop_activity_demo,
+            study::participant_action
+        ])
 }
 
 #[cfg(test)]

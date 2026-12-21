@@ -21,3 +21,4 @@ pub fn run() {
 mod ai;
 mod check_ins;
 mod models;
+mod study;

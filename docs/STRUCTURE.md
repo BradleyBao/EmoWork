@@ -85,6 +85,13 @@ For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":
 - If passive mood estimates are added, keep the rules and their inputs visible in this module. Do not present keyboard or window activity as a direct measurement of emotion.
 - Return a typed result to the rest of Rust; leave UI wording and character animation to the frontend.
 
+### OpenStudyKit study preview
+
+- `frontend/study.js` and `frontend/study.css` display the signed study and drive the duck from session activity. `frontend/bridge.js` owns the commands. The web preview has no study controls.
+- `src/study/package.rs` reads the fixed Desktop file in memory using the signed package format from OpenStudyKit Participant 0.2.0-beta.2. The preview supports bounded, comment-free ZIP32 studies with P-256 signatures and local CSV or SQLite storage. It never extracts consent documents. The webview receives selected display fields only.
+- `preview_study` stops any existing demo and reads a study summary. `start_activity_demo` checks the same file again and requires session activity. Its only option is `quick`, which selects a five-second threshold for this run. `activity_status` returns waiting, active, idle or stopped. `stop_activity_demo` closes the native session. The worker in `src/study/demo.rs` stops after eight seconds without a poll or five minutes total.
+- `participant_action` supports only reveal, launch and download. The package cannot supply an executable, URL or file path. Participant handles verification, consent, questionnaires, scheduling and data storage.
+
 ### `src/engine/routine.rs`
 
 - Accumulate active and rest time and record user-reported mood check-ins. Persist daily data under Tauri's app data directory, with a defined format and date rollover.
