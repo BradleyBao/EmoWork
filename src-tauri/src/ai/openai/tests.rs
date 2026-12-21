@@ -25,7 +25,7 @@ fn completion(text: &str) -> Value {
         "status": "completed",
         "output": [
             {"type": "reasoning"},
-            {"type":"message","role":"assistant","content":[{"type":"output_text","text":text}]}
+            {"type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":text}]}
         ]
     })
 }
@@ -146,6 +146,29 @@ async fn errors_rate_limits_and_invalid_data_use_local_text() {
             .unwrap();
         let context: Value = serde_json::from_str(body["input"].as_str().unwrap()).unwrap();
         assert_eq!(context["minutes_since_previous_check_in"], Value::Null);
+    }
+}
+
+#[tokio::test]
+async fn ambiguous_or_unfinished_messages_keep_the_local_reply() {
+    let mut mixed = completion("Partial reply");
+    mixed["output"].as_array_mut().unwrap().push(json!({
+        "type": "message", "role": "assistant",
+        "content": [{"type": "refusal", "refusal": "Cannot answer"}]
+    }));
+    let mut unfinished = completion("Not finished");
+    unfinished["output"][1]["status"] = json!("incomplete");
+    for response in [mixed, unfinished] {
+        let (dialogue, server) = serve(200, response.to_string()).await;
+        let reply = dialogue
+            .reply(Mood::Tired, Some(Personality::Calm), None)
+            .await;
+        assert_eq!(reply.source, ReplySource::Fallback);
+        assert_eq!(reply.message, PetDirective::from(Mood::Tired).message);
+        tokio::time::timeout(Duration::from_secs(2), server)
+            .await
+            .unwrap()
+            .unwrap();
     }
 }
 

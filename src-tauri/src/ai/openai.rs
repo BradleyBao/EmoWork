@@ -132,10 +132,20 @@ fn extract_text(response: &Value) -> Option<String> {
     if response["status"] != "completed" {
         return None;
     }
-    let message = response["output"]
+    // A second message can contain a refusal even when the first has usable text.
+    let mut messages = response["output"]
         .as_array()?
         .iter()
-        .find(|item| item["type"] == "message" && item["role"] == "assistant")?;
+        .filter(|item| item["type"] == "message");
+    let message = messages.next()?;
+    if messages.next().is_some()
+        || message["role"] != "assistant"
+        || message
+            .get("status")
+            .is_some_and(|status| status != "completed")
+    {
+        return None;
+    }
     let content = message["content"].as_array()?;
     let [part] = content.as_slice() else {
         return None;
