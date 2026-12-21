@@ -1,10 +1,10 @@
 // The browser preview never sends a check-in or records a mood.
 const previewReplies = {
-  happy: { state: "interacting", message: "A happy little wing flap for you!" },
+  happy: { state: "happy", message: "A little song for you!" },
   calm: { state: "idle", message: "I'll keep you company." },
-  tired: { state: "sleeping", message: "Want to rest your eyes for a minute?" },
+  tired: { state: "appease", message: "Want to rest your eyes for a minute?" },
   stressed: {
-    state: "interacting",
+    state: "appease",
     message: "Want to take a slow breath together?",
   },
 };
@@ -16,7 +16,16 @@ export async function connectPet(
 ) {
   function deliver(payload) {
     if (
-      !["idle", "sleeping", "interacting"].includes(payload?.state) ||
+      payload?.kind !== "check_in" ||
+      typeof payload.mood !== "string" ||
+      !Object.hasOwn(previewReplies, payload.mood) ||
+      payload.state !== previewReplies[payload.mood].state ||
+      (!preview &&
+        !["local", "openai", "missingkey", "fallback"].includes(
+          payload.source,
+        )) ||
+      "activity" in payload ||
+      "estimatedMood" in payload ||
       typeof payload.message !== "string" ||
       !payload.message.trim()
     ) {
@@ -40,9 +49,10 @@ export async function connectPet(
   return {
     preview,
     async checkIn(mood, personality) {
-      if (!Object.hasOwn(previewReplies, mood)) throw new Error("Unknown mood");
+      if (typeof mood !== "string" || !Object.hasOwn(previewReplies, mood))
+        throw new Error("Unknown mood");
       if (preview) {
-        deliver(previewReplies[mood]);
+        deliver({ kind: "check_in", mood, ...previewReplies[mood] });
       } else {
         // Rust sends the reply as an event to this window. The command returns ().
         const args = personality ? { mood, personality } : { mood };
@@ -60,7 +70,27 @@ export function studyBridge(api = globalThis.__TAURI__) {
   return {
     preview: () => api.core.invoke("preview_study"),
     start: (quick) => api.core.invoke("start_activity_demo", { quick }),
-    status: () => api.core.invoke("activity_status"),
+    async status() {
+      const snapshot = await api.core.invoke("activity_status");
+      if (snapshot?.kind !== "passive")
+        throw new Error("Invalid activity response");
+      const { activity, estimatedMood, state } = snapshot;
+      const expectedState =
+        activity === "idle" || estimatedMood === "tired" ? "sleeping" : "idle";
+      if (
+        !["waiting", "stopped", "active", "idle"].includes(activity) ||
+        (estimatedMood !== null &&
+          (!["active", "idle"].includes(activity) ||
+            typeof estimatedMood !== "string" ||
+            !Object.hasOwn(previewReplies, estimatedMood))) ||
+        state !== expectedState ||
+        "mood" in snapshot ||
+        "message" in snapshot ||
+        "source" in snapshot
+      )
+        throw new Error("Invalid activity response");
+      return snapshot;
+    },
     stop: () => api.core.invoke("stop_activity_demo"),
     participant: (action) => api.core.invoke("participant_action", { action }),
   };

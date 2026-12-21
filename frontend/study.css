@@ -40,7 +40,7 @@
 .sleep-mark {
   display: none;
 }
-#app.studying:has(#study-status[data-state="idle"]) .sleep-mark {
+#app.studying:has(#study-status[data-pose="sleeping"]) .sleep-mark {
   display: block;
   position: absolute;
   top: 10%;

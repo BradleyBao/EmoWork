@@ -1,6 +1,7 @@
 //! Only the OS active/idle state crosses this thread boundary. The native
 //! handle stays on the same thread from creation through shutdown.
 use crate::ffi::sensor::{ActivityState, Sensor, SensorError};
+use crate::models::Activity;
 use std::{
     sync::mpsc::{self, Receiver, Sender},
     thread::{self, JoinHandle},
@@ -13,7 +14,7 @@ const FIRST_READING: Duration = Duration::from_secs(5);
 pub(super) const SHUTDOWN_FAILED: &str =
     "OpenStudyKit reported a shutdown error. Please quit EmoWork.";
 const FAILED: &str = "The activity demo stopped unexpectedly.";
-type Reply = Sender<&'static str>;
+type Reply = Sender<Activity>;
 type Outcome = Result<(), &'static str>;
 
 pub(super) struct Demo {
@@ -31,7 +32,7 @@ impl Demo {
         Ok(Self { requests, worker })
     }
 
-    pub(super) fn poll(&self) -> Option<&'static str> {
+    pub(super) fn poll(&self) -> Option<Activity> {
         let (reply, answer) = mpsc::channel();
         self.requests.send(reply).ok()?;
         answer.recv().ok()
@@ -66,7 +67,7 @@ fn serve(
     mut read: impl FnMut() -> Result<Option<ActivityState>, SensorError>,
 ) -> Outcome {
     let start = Instant::now();
-    let mut status = "waiting";
+    let mut status = Activity::Waiting;
     while let Some(remaining) = limit.checked_sub(start.elapsed()) {
         let Ok(reply) = polls.recv_timeout(watchdog.min(remaining)) else {
             break;
@@ -80,11 +81,11 @@ fn serve(
             read().map_err(|_| "OpenStudyKit could not read session activity.")?
         {
             status = match state {
-                ActivityState::Active => "active",
-                ActivityState::Idle => "idle",
+                ActivityState::Active => Activity::Active,
+                ActivityState::Idle => Activity::Idle,
             };
         }
-        if status == "waiting" && start.elapsed() >= FIRST_READING {
+        if status == Activity::Waiting && start.elapsed() >= FIRST_READING {
             return Err("No activity reading received. Try restarting the demo.");
         }
         if reply.send(status).is_err() {
@@ -120,7 +121,13 @@ mod tests {
             })
         });
         let demo = Demo { requests, worker };
-        for state in ["waiting", "active", "active", "idle", "active"] {
+        for state in [
+            Activity::Waiting,
+            Activity::Active,
+            Activity::Active,
+            Activity::Idle,
+            Activity::Active,
+        ] {
             assert_eq!(demo.poll(), Some(state));
         }
         assert_eq!(demo.poll(), None);

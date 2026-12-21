@@ -61,21 +61,25 @@ fn each_mood_emits_one_reply_only_to_the_sender() {
     }
 
     let state = app.state::<CheckIns<MockRuntime>>();
-    assert_eq!(*state.latest.lock().unwrap(), None);
+    assert_eq!(*state.latest_report.lock().unwrap(), None);
     for (sender, input, mood, expected_state) in [
-        (&pet, "happy", Mood::Happy, "interacting"),
+        (&pet, "happy", Mood::Happy, "happy"),
         (&other, "calm", Mood::Calm, "idle"),
-        (&pet, "tired", Mood::Tired, "sleeping"),
-        (&pet, "stressed", Mood::Stressed, "interacting"),
+        (&pet, "tired", Mood::Tired, "appease"),
+        (&pet, "stressed", Mood::Stressed, "appease"),
     ] {
         assert_eq!(invoke(sender, json!({"mood": input})).unwrap(), Value::Null);
         let (label, reply) = rx.try_recv().unwrap();
         assert_eq!(label, sender.label());
+        assert_eq!(reply["kind"], "check_in");
+        assert_eq!(reply["mood"], input);
+        assert!(reply.get("activity").is_none());
+        assert!(reply.get("estimatedMood").is_none());
         assert_eq!(reply["state"], expected_state);
         assert_eq!(reply["source"], "local");
         assert!(!reply["message"].as_str().unwrap().trim().is_empty());
         assert!(rx.try_recv().is_err());
-        assert_eq!(*state.latest.lock().unwrap(), Some(mood));
+        assert_eq!(*state.latest_report.lock().unwrap(), Some(mood));
     }
 }
 
@@ -96,7 +100,7 @@ fn invalid_input_preserves_the_previous_mood_without_emitting() {
         assert!(rx.try_recv().is_err());
     }
     let state = app.state::<CheckIns<MockRuntime>>();
-    assert_eq!(*state.latest.lock().unwrap(), Some(Mood::Calm));
+    assert_eq!(*state.latest_report.lock().unwrap(), Some(Mood::Calm));
 }
 
 #[test]
@@ -113,7 +117,7 @@ fn app_exit_stops_the_worker_and_rejects_late_requests() {
         invoke(&pet, json!({"mood": "happy"})).unwrap_err(),
         "Check-in unavailable"
     );
-    assert_eq!(*state.latest.lock().unwrap(), None);
+    assert_eq!(*state.latest_report.lock().unwrap(), None);
 }
 
 #[test]
@@ -127,8 +131,10 @@ fn offline_check_in_emits_one_labeled_fallback_and_can_switch_to_local() {
     invoke(&pet, json!({"mood":"tired","personality":"energetic"})).unwrap();
     let reply = rx.try_recv().unwrap();
     assert_eq!(reply["source"], "missingkey");
-    assert_eq!(reply["state"], "sleeping");
-    assert_eq!(reply["message"], PetDirective::from(Mood::Tired).message);
+    assert_eq!(reply["kind"], "check_in");
+    assert_eq!(reply["mood"], "tired");
+    assert_eq!(reply["state"], "appease");
+    assert_eq!(reply["message"], CheckInReply::from(Mood::Tired).message);
     invoke(&pet, json!({"mood":"calm"})).unwrap();
     assert_eq!(rx.try_recv().unwrap()["source"], "local");
     assert!(rx.try_recv().is_err());
@@ -136,11 +142,21 @@ fn offline_check_in_emits_one_labeled_fallback_and_can_switch_to_local() {
 
 #[test]
 fn study_commands_are_inactive_until_started_and_reject_unknown_actions() {
-    let (_app, pet) = app_with_pet();
+    let (app, pet) = app_with_pet();
+    invoke(&pet, json!({"mood": "happy"})).unwrap();
+    let (tx, rx) = mpsc::channel();
+    pet.listen("pet-directive", move |_| tx.send(()).unwrap());
+    let status = command(&pet, "activity_status", json!({})).unwrap();
     assert_eq!(
-        command(&pet, "activity_status", json!({})).unwrap(),
-        "stopped"
+        status,
+        json!({
+            "kind":"passive", "activity":"stopped", "estimatedMood":null, "state":"idle"
+        })
     );
+    assert!(invoke(&pet, status).is_err());
+    assert!(rx.try_recv().is_err());
+    let reports = app.state::<CheckIns<MockRuntime>>();
+    assert_eq!(*reports.latest_report.lock().unwrap(), Some(Mood::Happy));
     assert!(command(&pet, "participant_action", json!({"action":"unknown"})).is_err());
     assert_eq!(
         command(&pet, "stop_activity_demo", json!({})).unwrap(),
@@ -154,7 +170,28 @@ fn desktop_study_ipc() {
     let (app, pet) = app_with_pet();
     let run = |name, args| command(&pet, name, args);
     let start = |quick| run("start_activity_demo", json!({"quick":quick}));
-    let status = || run("activity_status", json!({})).unwrap();
+    invoke(&pet, json!({"mood":"tired"})).unwrap();
+    let (tx, rx) = mpsc::channel();
+    pet.listen("pet-directive", move |_| tx.send(()).unwrap());
+    let status = || {
+        let snapshot = run("activity_status", json!({})).unwrap();
+        let activity = snapshot["activity"].clone();
+        let pose = if activity == "idle" {
+            "sleeping"
+        } else {
+            "idle"
+        };
+        assert_eq!(
+            snapshot,
+            json!({
+                "kind":"passive", "activity":activity, "estimatedMood":null, "state":pose
+            })
+        );
+        assert!(rx.try_recv().is_err());
+        let reports = app.state::<CheckIns<MockRuntime>>();
+        assert_eq!(*reports.latest_report.lock().unwrap(), Some(Mood::Tired));
+        activity
+    };
     assert!(start(false).is_err());
     let preview = run("preview_study", json!({})).unwrap();
     assert_eq!(preview["study"]["collectIdleActivity"], true);

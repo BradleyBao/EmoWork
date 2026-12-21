@@ -19,6 +19,7 @@ replySource.hidden = true;
 dialogue.after(replySource);
 const moodDemo = controls.querySelector('[data-demo="mood"]');
 const checkInPrompt = "How are you feeling?";
+let currentReply;
 
 const animator = new DuckAnimator({
   canvas,
@@ -37,9 +38,14 @@ const sources = {
   fallback: "Local reply · OpenAI unavailable",
 };
 
-function show({ state, message, source }) {
+function show({ state, message, source, mood }) {
   replySource.textContent = sources[source] ?? "";
   replySource.hidden = !replySource.textContent;
+  for (const button of moods.querySelectorAll("[data-mood]")) {
+    if (button.dataset.mood === mood)
+      button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
   dialogue.textContent = message;
   animator.setState(state);
 }
@@ -61,6 +67,7 @@ const demos = {
 
 function runDemo(button) {
   if (controls.disabled || button.disabled) return;
+  currentReply = undefined;
   show(demos[button.dataset.demo]);
   if (button.dataset.demo === "mood") {
     moods.querySelector("button").focus();
@@ -108,9 +115,20 @@ async function start() {
 
   let pet;
   try {
-    pet = await connectPet(show, () => {
-      dialogue.textContent = "I couldn’t read that reply. Please try again.";
-    });
+    const studyPanel = document.querySelector("#study-panel");
+    pet = await connectPet(
+      (reply) => {
+        // An event already queued by Tauri can arrive after the view changes.
+        if (!studyPanel.hidden) return;
+        currentReply = reply;
+        show(reply);
+      },
+      () => {
+        if (studyPanel.hidden)
+          dialogue.textContent =
+            "I couldn’t read that reply. Please try again.";
+      },
+    );
   } catch (error) {
     console.error("Check-in connection failed", error);
     const note = document.querySelector("#preview-note");
@@ -126,7 +144,8 @@ async function start() {
   document.querySelector("#preview-note").hidden = !pet.preview;
   options.hidden = pet.preview;
   const studyButton = document.querySelector("#study-open");
-  if (!pet.preview) setupStudy(studyButton, show);
+  if (!pet.preview)
+    setupStudy(studyButton, show, () => show(currentReply ?? demos.mood));
   useOpenAI.checked = false;
   useOpenAI.addEventListener("change", () => {
     personality.disabled = !useOpenAI.checked;
@@ -135,7 +154,7 @@ async function start() {
   dialogue.textContent = checkInPrompt;
   moods.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-mood]");
-    if (!button || moods.disabled) return;
+    if (!button || moods.disabled || controls.disabled) return;
     const restoreFocus = document.activeElement === button;
     studyButton.disabled = true;
     moods.disabled = controls.disabled = options.disabled = true;

@@ -23,7 +23,7 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ### `animator.js`
 
-- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, and interacting.
+- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, interacting, happy and appease.
 - Implement breathing, blinking, walking, jumping, sleeping, and teleport effects. Make interactions interrupt idle or movement immediately.
 - Draw eye tracking, expressions, and sleep particles from the current state. Keep the frame rate and animation timing independent of the routine polling interval.
 - Draw expressions and props from `sprite.js`. Resize the canvas for device pixel ratio without blurring the pixels.
@@ -50,18 +50,24 @@ The sensor adapter requests session activity through the local native library. V
 
 ### Mood check-in contract for #7, #8 and #13
 
-Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood` and an optional `personality`. Omit `personality` for a local reply. Passing `default` (Playful), `calm` or `energetic` requests OpenAI dialogue. The command resolves without a payload after Rust emits one directive to the calling window. Use the event to update the dialogue text and call the animator's `setState` method.
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood` and an optional `personality`. Omit `personality` for a local reply. Passing `default` (Playful), `calm` or `energetic` requests OpenAI dialogue. Rust emits one `CheckInReply` to the calling window, then resolves the command without a payload. Render the message as plain text and pass the state to the animator.
 
-| Input mood | Directive state |
-| ---------- | --------------- |
-| happy      | interacting     |
-| calm       | idle            |
-| tired      | sleeping        |
-| stressed   | interacting     |
+| Reported mood | Reply state | What the duck does                               |
+| ------------- | ----------- | ------------------------------------------------ |
+| happy         | happy       | Loops a little song with floating notes          |
+| calm          | idle        | Keeps quiet company                              |
+| tired         | appease     | Stays awake and raises a wing with a heart (#25) |
+| stressed      | appease     | Offers the same comfort with a breathing prompt  |
 
-For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":"Want to rest your eyes for a minute?","source":"local"}`. Use the message as plain text. Missing or unknown moods and invalid personalities are rejected without emitting an event or replacing the last accepted mood.
+Sending `{"mood":"tired"}` produces `{"kind":"check_in","mood":"tired","state":"appease","message":"Want to rest your eyes for a minute?","source":"local"}`. The `interacting` animation plays once for an immediate action such as a click. Check-ins never request `interacting` or `sleeping`.
 
-`src/check_ins.rs` handles check-ins in order on one background task. It waits for input, rejects submissions when the queue is full and stops on app exit. The worker keeps the latest mood and check-in time in memory. The directive source is `local`, `openai`, `missingkey` or `fallback`. Only the message and source vary with the provider. Rust always maps mood to pose. The desktop app enables the global Tauri API for `bridge.js`. In a browser the same interface provides simulated replies. A failed desktop connection disables check-ins and leaves the animation demos available.
+`src/check_ins.rs` handles check-ins in order on one background task. It rejects submissions when the queue is full and stops on exit. Invalid input produces no event and leaves the previous report unchanged. The worker keeps the latest self-report and check-in time in memory. Check-ins never start a collector. Only `message` and `source` (`local`, `openai`, `missingkey` or `fallback`) vary with the provider. Rust always chooses the reaction. In a browser the bridge simulates replies locally. A failed desktop connection disables check-ins and leaves the animation demos available.
+
+#### Passive activity and mood estimates
+
+`PassiveDirective` is a separate snapshot for the activity view. It never goes through `check_in_mood` or `pet-directive`, changes the last self-report or triggers dialogue. For example, `{"kind":"passive","activity":"idle","estimatedMood":null,"state":"sleeping"}` lets the duck nap while the person is away. Active use normally shows `idle`. The `waiting` and `stopped` states clear any estimate and return the duck to idle.
+
+Only a separate estimator can supply `estimatedMood`. Label it as an estimate when present. A passive estimate of `tired` can show a nap. Activity alone leaves the estimate null. The local OpenStudyKit demo returns snapshots from `activity_status` without estimating emotion.
 
 ### App setup and configuration
 
@@ -89,7 +95,7 @@ For example, sending `{"mood":"tired"}` produces `{"state":"sleeping","message":
 
 - `frontend/study.js` and `frontend/study.css` display the signed study and drive the duck from session activity. `frontend/bridge.js` owns the commands. The web preview has no study controls.
 - `src/study/package.rs` reads the fixed Desktop file in memory using the signed package format from OpenStudyKit Participant 0.2.0-beta.2. The preview supports bounded, comment-free ZIP32 studies with P-256 signatures and local CSV or SQLite storage. It never extracts consent documents. The webview receives selected display fields only.
-- `preview_study` stops any existing demo and reads a study summary. `start_activity_demo` checks the same file again and requires session activity. Its only option is `quick`, which selects a five-second threshold for this run. `activity_status` returns waiting, active, idle or stopped. `stop_activity_demo` closes the native session. The worker in `src/study/demo.rs` stops after eight seconds without a poll or five minutes total.
+- `preview_study` stops any existing demo and reads a study summary. `start_activity_demo` checks the same file again and requires session activity. Its only option is `quick`, which selects a five-second threshold for this run. `activity_status` returns a passive snapshot with activity set to `waiting`, `active`, `idle` or `stopped`. The frontend validates snapshots and ignores late results after leaving the study view. Returning restores the displayed check-in without making a second request. `stop_activity_demo` closes the native session. The worker in `src/study/demo.rs` stops after eight seconds without a poll or five minutes total.
 - `participant_action` supports only reveal, launch and download. The package cannot supply an executable, URL or file path. Participant handles verification, consent, questionnaires, scheduling and data storage.
 
 ### `src/engine/routine.rs`

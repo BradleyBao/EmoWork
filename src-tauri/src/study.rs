@@ -2,6 +2,7 @@
 mod demo;
 mod package;
 
+use crate::models::{Activity, PassiveDirective};
 use demo::Demo;
 use package::Study;
 use serde::{Deserialize, Serialize};
@@ -31,12 +32,12 @@ impl Session {
         result
     }
 
-    fn status(&mut self) -> Result<&'static str, &'static str> {
+    fn status(&mut self) -> Result<Activity, &'static str> {
         if let Some(status) = self.demo.as_ref().and_then(Demo::poll) {
             return Ok(status);
         }
         self.stop()?;
-        Ok("stopped")
+        Ok(Activity::Stopped)
     }
 
     fn threshold(&self, study: &Study, quick: bool) -> Result<u16, &'static str> {
@@ -131,8 +132,9 @@ pub(crate) async fn start_activity_demo<R: Runtime>(
 #[tauri::command]
 pub(crate) async fn activity_status(
     state: State<'_, Mutex<Session>>,
-) -> Result<&'static str, &'static str> {
-    state.lock().map_err(|_| UNAVAILABLE)?.status()
+) -> Result<PassiveDirective, &'static str> {
+    let activity = state.lock().map_err(|_| UNAVAILABLE)?.status()?;
+    Ok(PassiveDirective::new(activity, None))
 }
 
 #[tauri::command]
@@ -189,7 +191,7 @@ mod tests {
         session.study = Some(study.clone());
         assert!(session.threshold(&study, false).is_err());
         assert!(session.threshold(&study, true).is_err());
-        assert_eq!(session.status(), Ok("stopped"));
+        assert_eq!(session.status(), Ok(Activity::Stopped));
         session.stop().unwrap();
     }
 

@@ -1,5 +1,5 @@
 use crate::ai::openai::Dialogue;
-use crate::models::{Mood, Personality, PetDirective};
+use crate::models::{CheckInReply, Mood, Personality};
 use crate::study;
 use std::sync::Mutex;
 use std::time::Instant;
@@ -16,7 +16,7 @@ struct CheckIn<R: Runtime> {
 }
 
 struct CheckIns<R: Runtime> {
-    latest: Mutex<Option<Mood>>,
+    latest_report: Mutex<Option<Mood>>,
     pending: mpsc::Sender<CheckIn<R>>,
     worker: async_runtime::JoinHandle<()>,
 }
@@ -38,7 +38,7 @@ impl<R: Runtime> CheckIns<R> {
                         last_check_in.map(|then| now.duration_since(then)),
                     )
                     .await;
-                let result = state.respond(window, request.mood, directive);
+                let result = state.respond(window, directive);
                 if result.is_ok() {
                     last_check_in = Some(now);
                 }
@@ -46,22 +46,21 @@ impl<R: Runtime> CheckIns<R> {
             }
         });
         Self {
-            latest: Mutex::new(None),
+            latest_report: Mutex::new(None),
             pending,
             worker,
         }
     }
 
-    fn respond(
-        &self,
-        window: &WebviewWindow<R>,
-        mood: Mood,
-        directive: PetDirective,
-    ) -> Result<(), String> {
+    fn respond(&self, window: &WebviewWindow<R>, directive: CheckInReply) -> Result<(), String> {
+        let mood = directive.mood;
         window
             .emit_to(window.label(), PET_DIRECTIVE, directive)
             .map_err(|error| error.to_string())?;
-        *self.latest.lock().map_err(|_| "Check-in unavailable")? = Some(mood);
+        *self
+            .latest_report
+            .lock()
+            .map_err(|_| "Check-in unavailable")? = Some(mood);
         Ok(())
     }
 }

@@ -30,7 +30,7 @@ On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the T
 
 ## Try a check-in
 
-Choose Tired to see the duck sleep, then Calm to bring it back to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
+Choose Happy for a looping song animation with music notes. Tired and Stressed get an awake duck with a raised wing and a heart. Calm returns the duck to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
 
 For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --directory frontend` from the project root and open `http://127.0.0.1:48763`. The preview labels simulated replies. Use the desktop app to test the Rust connection.
 
@@ -38,7 +38,7 @@ For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --dire
 
 1. Put the signed `EmoWork.osk` on your Desktop. In the desktop app choose **OpenStudyKit → Preview study**. EmoWork checks the package signature and shows the schedule. Opening the preview does not start any sensors.
 2. For the local demo, install the matching [native collector](docs/WINDOWS-COLLECTOR.md) in the development checkout on macOS or Windows x64. Choose the study's idle threshold or **5 sec (quick)** and click **Start demo**. Stop typing and moving the mouse to see the duck sleep. Move the mouse to wake it.
-3. Choose **Stop demo** or **← Check-in** to stop. The demo ends after five minutes and also stops if the panel stops polling. It reads only the operating system's active/idle state, keeps it in memory and never sends activity to OpenAI. It runs independently of the study schedule.
+3. Choose **Stop demo** or **← Check-in** to stop. The demo ends after five minutes and also stops if the panel stops polling. It reads only the operating system's active/idle state, keeps it in memory and never sends activity to OpenAI. It never infers mood or changes your last check-in. It runs independently of the study schedule.
 
 For full enrollment, expand **Full study in Participant**. **Show .osk file** locates the original package. **Open Participant** launches the separate app when it is found in Applications on macOS or `Program Files/OpenStudyKit` on Windows. Otherwise **Get Participant** opens the team’s release page. If you installed a portable copy elsewhere, open it manually. In Participant select **Choose .osk file**, supply the researcher's verification code when requested and review consent there. The package signature checks integrity with the included key. Confirm the researcher separately.
 

@@ -37,12 +37,16 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
   assert.ok(await page.isHidden("#dialogue-options"));
   assert.ok(await page.isHidden("#study-open"));
   for (const [mood, pose, text] of [
-    ["happy", "interacting", /wing flap/],
+    ["happy", "happy", /song/],
     ["calm", "idle", /company/],
-    ["tired", "sleeping", /rest/],
-    ["stressed", "interacting", /breath/],
+    ["tired", "appease", /rest/],
+    ["stressed", "appease", /breath/],
   ]) {
     await page.click(`[data-mood="${mood}"]`);
+    assert.equal(
+      await page.getAttribute("[aria-current=true]", "data-mood"),
+      mood,
+    );
     assert.equal(await state(), pose);
     assert.match(await page.textContent("#dialogue-text"), text);
   }
@@ -58,6 +62,7 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
     assert.equal(await state(), pose);
     assert.match(await page.textContent("#dialogue-text"), text);
   }
+  assert.equal(await page.locator("[aria-current=true]").count(), 0);
   assert.equal(await page.getAttribute(":focus", "data-mood"), "happy");
   await page.keyboard.press("Control+3");
   assert.equal(await state(), "idle");
@@ -128,9 +133,16 @@ test("desktop waits for its one listener, prevents double submits and recovers a
   assert.match(await page.textContent("#dialogue-text"), /retry/);
   await page.click("[data-mood=happy]");
   await page.evaluate(() => {
-    window.emit({ state: "interacting", message: "<b>Native reply</b>" });
+    window.emit({
+      kind: "check_in",
+      mood: "happy",
+      state: "happy",
+      source: "local",
+      message: "<b>Native reply</b>",
+    });
     window.finish();
   });
+  assert.equal(await page.textContent("#current-state"), "happy");
   assert.equal(await page.textContent("#dialogue-text"), "<b>Native reply</b>");
   assert.equal(await page.locator("#dialogue-text b").count(), 0);
   await page.keyboard.press("4");
@@ -196,10 +208,13 @@ test("OpenAI is opt-in, shows the response source and recovers after fallback", 
     await page.evaluate((payload) => window.respond(payload), {
       source,
       message,
-      state: "sleeping",
+      kind: "check_in",
+      mood: "tired",
+      state: "appease",
     });
     await page.waitForSelector("#mood-checkin:enabled");
     assert.equal(await page.textContent("#dialogue-text"), message);
+    assert.equal(await page.textContent("#current-state"), "appease");
   };
   assert.equal(await page.isChecked("#use-openai"), false);
   assert.ok(await page.isDisabled("#personality"));
@@ -231,11 +246,50 @@ test("OpenAI is opt-in, shows the response source and recovers after fallback", 
   ]);
 });
 
+test("check-in reactions loop, a direct interaction ends, and interruptions clear accents", async (t) => {
+  const page = await openApp(t);
+  const frames = await page.evaluate(async () => {
+    const { DuckAnimator } = await import("/animator.js");
+    const { CAMPUS_DUCK_SPRITE } = await import("/sprite.js");
+    const duck = new DuckAnimator({
+      canvas: document.createElement("canvas"),
+      spriteConfig: CAMPUS_DUCK_SPRITE,
+    });
+    // Reuse the page's textures and step the sequence without a second renderer.
+    await duck.preloadAnimations();
+    return ["happy", "appease", "sleeping", "interacting"].map((state) => {
+      duck.setState(state);
+      // Advance past an entire sequence without waiting on the display's refresh rate.
+      duck._update({ deltaTime: 240 });
+      return [duck.getState(), duck.reaction.context.instructions.length > 0];
+    });
+  });
+  assert.deepEqual(frames, [
+    ["happy", true],
+    ["appease", true],
+    ["sleeping", false],
+    ["idle", false],
+  ]);
+});
+
 function studyDesktop() {
   window.calls = [];
   window.activity = "waiting";
+  window.checkIn = {
+    kind: "check_in",
+    mood: "tired",
+    state: "appease",
+    message: "Take a breather.",
+    source: "local",
+  };
   window.__TAURI__ = {
-    event: { listen: async () => () => {} },
+    event: {
+      async listen(name, handler) {
+        if (name === "pet-directive")
+          window.emitCheckIn = () => handler({ payload: window.checkIn });
+        return () => {};
+      },
+    },
     core: {
       async invoke(command, args = {}) {
         window.calls.push([command, args]);
@@ -262,12 +316,123 @@ function studyDesktop() {
             },
           };
         }
-        if (command === "activity_status") return window.activity;
+        if (command === "check_in_mood") window.emitCheckIn();
+        if (command === "activity_status")
+          return (
+            window.studyResult ?? {
+              kind: "passive",
+              activity: window.activity,
+              estimatedMood: null,
+              state: window.activity === "idle" ? "sleeping" : "idle",
+            }
+          );
         return null;
       },
     },
   };
 }
+
+test("returning from a nap restores the check-in without resubmitting", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.click("[data-mood=tired]");
+  await page.waitForSelector("[data-mood=tired][aria-current=true]");
+  await page.evaluate(() => {
+    window.activity = "idle";
+    window.checkIn = {
+      ...window.checkIn,
+      mood: "happy",
+      state: "happy",
+      message: "Late event",
+    };
+  });
+  await page.click("#study-open");
+  await page.click("#study-toggle");
+  await page.waitForSelector("#study-status[data-state=idle]");
+  await page.evaluate(() => window.emitCheckIn());
+  assert.equal(await page.textContent("#current-state"), "sleeping");
+  assert.ok(await page.isHidden("#reply-source"));
+  await page.click("#study-back");
+  await page.waitForSelector("[data-mood=tired][aria-current=true]");
+  assert.equal(await page.textContent("#dialogue-text"), "Take a breather.");
+  assert.equal(await page.textContent("#reply-source"), "Local reply");
+  assert.equal(await page.textContent("#current-state"), "appease");
+  assert.deepEqual(
+    await page.evaluate(() =>
+      window.calls.filter(([name]) => name === "check_in_mood"),
+    ),
+    [["check_in_mood", { mood: "tired" }]],
+  );
+});
+
+test("study labels temporary estimates and ignores late check-ins", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.evaluate(() => {
+    window.activity = "active";
+    window.studyResult = {
+      kind: "passive",
+      activity: "active",
+      estimatedMood: "tired",
+      state: "sleeping",
+    };
+  });
+  await page.click("#study-open");
+  await page.click("#study-toggle");
+  const status = page.locator("#study-status");
+  await status.filter({ hasText: /estimated mood.*tired/i }).waitFor();
+  const message = await page.textContent("#dialogue-text");
+  await page.evaluate(() => window.emitCheckIn());
+  assert.equal(await page.textContent("#dialogue-text"), message);
+  assert.equal(await page.textContent("#current-state"), "sleeping");
+  await page.evaluate(() => delete window.studyResult);
+  await status
+    .filter({ hasText: /\bactive\b/i, hasNotText: /estimated mood|tired/i })
+    .waitFor();
+  assert.equal(await page.textContent("#current-state"), "idle");
+});
+
+test("a check-in mixed into activity status stops the demo", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.evaluate(() => {
+    window.studyResult = { ...window.checkIn, activity: "active" };
+  });
+  await page.click("#study-open");
+  await page.click("#study-toggle");
+  await page.waitForSelector("#study-error");
+  assert.match(await page.textContent("#study-error"), /study unavailable/i);
+  assert.equal(await page.textContent("#study-status"), "Stopped");
+  assert.ok(
+    await page.evaluate(() =>
+      window.calls.some(([command]) => command === "stop_activity_demo"),
+    ),
+  );
+  assert.notEqual(await page.textContent("#dialogue-text"), "Take a breather.");
+});
+
+test("a delayed study reading cannot replace a manual check-in after Back", async (t) => {
+  const page = await openApp(t, studyDesktop);
+  await page.evaluate(() => {
+    window.studyResult = new Promise((resolve) => {
+      window.finishPoll = () =>
+        resolve({
+          kind: "passive",
+          activity: "idle",
+          estimatedMood: null,
+          state: "sleeping",
+        });
+    });
+  });
+  await page.click("#study-open");
+  await page.click("#study-toggle");
+  await page.waitForFunction(() =>
+    window.calls.some(([command]) => command === "activity_status"),
+  );
+  await page.click("#study-back");
+  await page.click("[data-mood=tired]");
+  await page.getByText("Take a breather.", { exact: true }).waitFor();
+  await page.evaluate(() => window.finishPoll());
+  assert.equal(await page.textContent("#dialogue-text"), "Take a breather.");
+  assert.equal(await page.textContent("#reply-source"), "Local reply");
+});
 
 test("study preview stays local, updates the duck and stops on exit", async (t) => {
   const page = await openApp(t, studyDesktop);

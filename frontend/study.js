@@ -39,7 +39,7 @@ function scope(study) {
   return signals.length ? "Study requests " + signals.join(", ") + "." : "";
 }
 
-export function setupStudy(open, show) {
+export function setupStudy(open, show, restoreCheckIn) {
   const api = studyBridge();
   const el = (name) => document.getElementById("study-" + name);
   const panel = el("panel");
@@ -53,24 +53,38 @@ export function setupStudy(open, show) {
   let timer;
   let generation = 0;
 
-  function render(state) {
-    if (status.dataset.state === state) return;
-    status.dataset.state = state;
-    status.textContent = {
+  function render({ activity, state = "idle", estimatedMood = null }) {
+    const label = {
       waiting: "Connecting…",
       stopped: "Stopped",
       active: "Active",
       idle: "Idle",
-    }[state];
+    }[activity];
+    const text = estimatedMood
+      ? label + " · Estimated mood · " + estimatedMood
+      : label;
+    // Don't restart an animation on every identical poll.
+    if (
+      status.dataset.state === activity &&
+      status.dataset.pose === state &&
+      status.textContent === text
+    )
+      return;
+    status.dataset.state = activity;
+    status.dataset.pose = state;
+    status.textContent = text;
     const seconds =
       threshold.value === "quick" ? 5 : Number(threshold.dataset.seconds);
     const message = {
       waiting: "Checking for activity…",
-      active: "I’m awake! Pause for " + seconds + " seconds to see me nap.",
+      active:
+        state === "sleeping"
+          ? "I’ll take a little nap."
+          : "I’m awake! Pause for " + seconds + " seconds to see me nap.",
       idle: "Time for a nap. Move the mouse to wake me.",
       stopped: "Ready when you are.",
-    }[state];
-    show({ state: state === "idle" ? "sleeping" : "idle", message });
+    }[activity];
+    show({ state, message });
   }
 
   function report(error) {
@@ -85,7 +99,7 @@ export function setupStudy(open, show) {
     running = false;
     threshold.disabled = false;
     toggle.textContent = "Start demo";
-    render("stopped");
+    render({ activity: "stopped" });
   }
 
   async function stop() {
@@ -93,6 +107,7 @@ export function setupStudy(open, show) {
     clearTimeout(timer);
     generation++;
     status.dataset.state = "stopping";
+    delete status.dataset.pose;
     status.textContent = "Stopping…";
     try {
       await api.stop();
@@ -110,8 +125,7 @@ export function setupStudy(open, show) {
     try {
       const value = await api.status();
       if (id !== generation) return;
-      if (value === "stopped") return reset();
-      if (!["active", "idle", "waiting"].includes(value)) throw new Error();
+      if (value.activity === "stopped") return reset();
       render(value);
       timer = setTimeout(() => poll(id), 500);
     } catch (error) {
@@ -150,7 +164,7 @@ export function setupStudy(open, show) {
         study.idleThresholdSeconds + " sec (study)";
       toggle.disabled = threshold.disabled = !study.collectIdleActivity;
       delete status.dataset.state;
-      render("stopped");
+      render({ activity: "stopped" });
       if (!study.collectIdleActivity) status.textContent = "Not in this study";
       el("content").hidden = false;
     } catch (error) {
@@ -171,7 +185,7 @@ export function setupStudy(open, show) {
       await api.start(threshold.value === "quick");
       running = true;
       toggle.textContent = "Stop demo";
-      render("waiting");
+      render({ activity: "waiting" });
       poll(++generation);
     } catch (error) {
       reset();
@@ -199,7 +213,7 @@ export function setupStudy(open, show) {
     panel.hidden = true;
     app.classList.remove("studying");
     controls.disabled = false;
-    show({ state: "idle", message: "How are you feeling?" });
+    restoreCheckIn();
     open.focus();
   });
   for (const name of ["reveal", "participant"]) {
