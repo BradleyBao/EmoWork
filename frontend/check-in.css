@@ -97,6 +97,7 @@ body {
   background: #c6e2cc;
 }
 
+#app #mood-checkin button[aria-current="true"],
 #app button:enabled:active {
   background: #215a45;
   color: white;

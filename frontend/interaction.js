@@ -1,7 +1,7 @@
-// Mouse interactions (click on idle duck to play happy interaction; dragging/patrolling TODO)
+// Mouse interactions (click on idle duck to play a single wing flap; dragging/patrolling TODO)
 
 /**
- * Bind click interaction so clicking the duck while idle transitions to the happy animation.
+ * Bind click interaction so clicking the duck while idle triggers a one-shot interaction.
  * @param {HTMLCanvasElement} canvas
  * @param {import('./animator.js').DuckAnimator} animator
  */

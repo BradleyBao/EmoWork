@@ -30,7 +30,7 @@ On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the T
 
 ## Try a check-in
 
-Choose Tired to see the duck sleep, then Calm to bring it back to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
+Choose Happy for a looping song animation with music notes. Tired and Stressed get an awake duck with a raised wing and a heart. Calm returns the duck to idle. Click the idle duck for a single wing flap. Open Demo controls to try the animations and reminders. Keys `1` through `6` select idle, walking, sleeping, water, a grass break and the mood prompt respectively. The demo keys never submit a mood or schedule reminders. Interact and Walk & Quack are available as buttons.
 
 For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --directory frontend` from the project root and open `http://127.0.0.1:48763`. The preview labels simulated replies. Use the desktop app to test the Rust connection.
 

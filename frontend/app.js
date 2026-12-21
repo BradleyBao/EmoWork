@@ -21,7 +21,12 @@ const animator = new DuckAnimator({
   },
 });
 
-function show({ state, message }) {
+function show({ state, message, mood }) {
+  for (const button of moods.querySelectorAll("[data-mood]")) {
+    if (button.dataset.mood === mood)
+      button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
   dialogue.textContent = message;
   animator.setState(state);
 }
