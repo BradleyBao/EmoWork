@@ -1,4 +1,4 @@
-use crate::models::{Mood, PetDirective};
+use crate::models::{CheckInReply, Mood};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager, Runtime, State, WebviewWindow, async_runtime};
 use tokio::sync::{mpsc, oneshot};
@@ -12,7 +12,7 @@ struct CheckIn<R: Runtime> {
 }
 
 struct CheckIns<R: Runtime> {
-    latest: Mutex<Option<Mood>>,
+    latest_report: Mutex<Option<Mood>>,
     pending: mpsc::Sender<CheckIn<R>>,
     worker: async_runtime::JoinHandle<()>,
 }
@@ -30,7 +30,7 @@ impl<R: Runtime> CheckIns<R> {
             }
         });
         Self {
-            latest: Mutex::new(None),
+            latest_report: Mutex::new(None),
             pending,
             worker,
         }
@@ -38,9 +38,12 @@ impl<R: Runtime> CheckIns<R> {
 
     fn respond(&self, window: &WebviewWindow<R>, mood: Mood) -> Result<(), String> {
         window
-            .emit_to(window.label(), PET_DIRECTIVE, PetDirective::from(mood))
+            .emit_to(window.label(), PET_DIRECTIVE, CheckInReply::from(mood))
             .map_err(|error| error.to_string())?;
-        *self.latest.lock().map_err(|_| "Check-in unavailable")? = Some(mood);
+        *self
+            .latest_report
+            .lock()
+            .map_err(|_| "Check-in unavailable")? = Some(mood);
         Ok(())
     }
 }
