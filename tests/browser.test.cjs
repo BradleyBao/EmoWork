@@ -270,3 +270,27 @@ test("check-in reactions loop, a direct interaction ends, and interruptions clea
     ["idle", false],
   ]);
 });
+
+test("the canvas updates even when the webview pauses animation frames", async (t) => {
+  const page = await openApp(t);
+  await page.evaluate(async () => {
+    const { DuckAnimator } = await import("/animator.js");
+    const setState = DuckAnimator.prototype.setState;
+    DuckAnimator.prototype.setState = function (...args) {
+      this.app.ticker.stop();
+      return setState.apply(this, args);
+    };
+  });
+  const canvas = page.locator("#pet-canvas");
+  const poses = [];
+  for (const mood of ["tired", "happy", "calm", "tired"]) {
+    await page.click(`[data-mood="${mood}"]`);
+    poses.push(await canvas.screenshot());
+  }
+  assert.ok(!poses[0].equals(poses[1]), "the heart should give way to notes");
+  assert.ok(!poses[1].equals(poses[2]), "Calm should clear the notes");
+  assert.ok(
+    poses[0].equals(poses[3]),
+    "Tired should restore the same first frame",
+  );
+});
