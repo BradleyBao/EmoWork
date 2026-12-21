@@ -272,6 +272,34 @@ test("check-in reactions loop, a direct interaction ends, and interruptions clea
   ]);
 });
 
+async function pauseAnimation(page) {
+  await page.evaluate(async () => {
+    const { DuckAnimator } = await import("/animator.js");
+    const setState = DuckAnimator.prototype.setState;
+    DuckAnimator.prototype.setState = function (...args) {
+      this.app.ticker.stop();
+      return setState.apply(this, args);
+    };
+  });
+}
+
+test("the canvas updates even when the webview pauses animation frames", async (t) => {
+  const page = await openApp(t);
+  await pauseAnimation(page);
+  const canvas = page.locator("#pet-canvas");
+  const poses = [];
+  for (const mood of ["tired", "happy", "calm", "tired"]) {
+    await page.click(`[data-mood="${mood}"]`);
+    poses.push(await canvas.screenshot());
+  }
+  assert.ok(!poses[0].equals(poses[1]), "the heart should give way to notes");
+  assert.ok(!poses[1].equals(poses[2]), "Calm should clear the notes");
+  assert.ok(
+    poses[0].equals(poses[3]),
+    "Tired should restore the same first frame",
+  );
+});
+
 function studyDesktop() {
   window.calls = [];
   window.activity = "waiting";
@@ -334,8 +362,11 @@ function studyDesktop() {
 
 test("returning from a nap restores the check-in without resubmitting", async (t) => {
   const page = await openApp(t, studyDesktop);
+  await pauseAnimation(page);
+  const canvas = page.locator("#pet-canvas");
   await page.click("[data-mood=tired]");
   await page.waitForSelector("[data-mood=tired][aria-current=true]");
+  const comforting = await canvas.screenshot();
   await page.evaluate(() => {
     window.activity = "idle";
     window.checkIn = {
@@ -351,8 +382,16 @@ test("returning from a nap restores the check-in without resubmitting", async (t
   await page.evaluate(() => window.emitCheckIn());
   assert.equal(await page.textContent("#current-state"), "sleeping");
   assert.ok(await page.isHidden("#reply-source"));
+  assert.ok(
+    !comforting.equals(await canvas.screenshot()),
+    "the study should clear the heart",
+  );
   await page.click("#study-back");
   await page.waitForSelector("[data-mood=tired][aria-current=true]");
+  assert.ok(
+    comforting.equals(await canvas.screenshot()),
+    "the same reaction should return",
+  );
   assert.equal(await page.textContent("#dialogue-text"), "Take a breather.");
   assert.equal(await page.textContent("#reply-source"), "Local reply");
   assert.equal(await page.textContent("#current-state"), "appease");

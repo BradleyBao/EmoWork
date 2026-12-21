@@ -313,6 +313,9 @@ export class DuckAnimator {
     this.elapsedFrames = 0;
     this.returnState = returnTo ?? (targetState === "interacting" ? "idle" : null);
     this._applySequenceFrame(0);
+    // WebKit can suspend animation frames while IPC still delivers new states.
+    // Paint the first frame alongside the new dialogue, even with a paused ticker.
+    this.app?.render();
     this.onStateChange?.(this.currentState);
   }
 
