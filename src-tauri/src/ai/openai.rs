@@ -1,5 +1,5 @@
 //! Only the check-in worker can request dialogue. The model supplies text, never actions.
-use crate::models::{Mood, Personality, PetDirective, ReplySource};
+use crate::models::{CheckInReply, Mood, Personality, ReplySource};
 use reqwest::{Client, redirect::Policy};
 use serde_json::{Value, json};
 use std::{env, path::Path, time::Duration};
@@ -53,8 +53,8 @@ impl Dialogue {
         mood: Mood,
         personality: Option<Personality>,
         since_last: Option<Duration>,
-    ) -> PetDirective {
-        let mut directive = PetDirective::from(mood);
+    ) -> CheckInReply {
+        let mut directive = CheckInReply::from(mood);
         let Some(personality) = personality else {
             return directive;
         };

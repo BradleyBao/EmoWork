@@ -82,7 +82,11 @@ async fn sends_only_check_in_context_and_applies_text_without_changing_pose() {
             .await;
         assert_eq!(reply.source, ReplySource::OpenAi);
         assert_eq!(reply.message, "A quiet moment.");
-        assert!(matches!(reply.state, crate::models::PetState::Sleeping));
+        assert_eq!(reply.mood, Mood::Tired);
+        assert!(matches!(
+            reply.state,
+            crate::models::CheckInReaction::Appease
+        ));
         let body = tokio::time::timeout(Duration::from_secs(2), server)
             .await
             .unwrap()
@@ -106,7 +110,7 @@ async fn absent_or_blank_key_always_uses_the_matching_local_reply() {
         for mood in [Mood::Happy, Mood::Stressed, Mood::Calm, Mood::Tired] {
             let reply = dialogue.reply(mood, Some(Personality::Default), None).await;
             assert_eq!(reply.source, ReplySource::MissingKey);
-            assert_eq!(reply.message, PetDirective::from(mood).message);
+            assert_eq!(reply.message, CheckInReply::from(mood).message);
         }
     }
 }
@@ -139,7 +143,12 @@ async fn errors_rate_limits_and_invalid_data_use_local_text() {
             .reply(Mood::Stressed, Some(Personality::Calm), None)
             .await;
         assert_eq!(reply.source, ReplySource::Fallback);
-        assert_eq!(reply.message, PetDirective::from(Mood::Stressed).message);
+        assert_eq!(reply.message, CheckInReply::from(Mood::Stressed).message);
+        assert_eq!(reply.mood, Mood::Stressed);
+        assert!(matches!(
+            reply.state,
+            crate::models::CheckInReaction::Appease
+        ));
         let body = tokio::time::timeout(Duration::from_secs(2), server)
             .await
             .unwrap()
@@ -164,7 +173,7 @@ async fn ambiguous_or_unfinished_messages_keep_the_local_reply() {
             .reply(Mood::Tired, Some(Personality::Calm), None)
             .await;
         assert_eq!(reply.source, ReplySource::Fallback);
-        assert_eq!(reply.message, PetDirective::from(Mood::Tired).message);
+        assert_eq!(reply.message, CheckInReply::from(Mood::Tired).message);
         tokio::time::timeout(Duration::from_secs(2), server)
             .await
             .unwrap()
@@ -182,7 +191,7 @@ async fn stalled_service_times_out_and_network_loss_falls_back() {
         .await
         .unwrap();
     assert_eq!(reply.source, ReplySource::Fallback);
-    assert_eq!(reply.message, PetDirective::from(Mood::Calm).message);
+    assert_eq!(reply.message, CheckInReply::from(Mood::Calm).message);
     drop(listener);
     assert_eq!(check_in().await.source, ReplySource::Fallback);
 }

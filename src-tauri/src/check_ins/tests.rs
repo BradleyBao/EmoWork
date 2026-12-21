@@ -57,21 +57,25 @@ fn each_mood_emits_one_reply_only_to_the_sender() {
     }
 
     let state = app.state::<CheckIns<MockRuntime>>();
-    assert_eq!(*state.latest.lock().unwrap(), None);
+    assert_eq!(*state.latest_report.lock().unwrap(), None);
     for (sender, input, mood, expected_state) in [
-        (&pet, "happy", Mood::Happy, "interacting"),
+        (&pet, "happy", Mood::Happy, "happy"),
         (&other, "calm", Mood::Calm, "idle"),
-        (&pet, "tired", Mood::Tired, "sleeping"),
-        (&pet, "stressed", Mood::Stressed, "interacting"),
+        (&pet, "tired", Mood::Tired, "appease"),
+        (&pet, "stressed", Mood::Stressed, "appease"),
     ] {
         assert_eq!(invoke(sender, json!({"mood": input})).unwrap(), Value::Null);
         let (label, reply) = rx.try_recv().unwrap();
         assert_eq!(label, sender.label());
+        assert_eq!(reply["kind"], "check_in");
+        assert_eq!(reply["mood"], input);
+        assert!(reply.get("activity").is_none());
+        assert!(reply.get("estimatedMood").is_none());
         assert_eq!(reply["state"], expected_state);
         assert_eq!(reply["source"], "local");
         assert!(!reply["message"].as_str().unwrap().trim().is_empty());
         assert!(rx.try_recv().is_err());
-        assert_eq!(*state.latest.lock().unwrap(), Some(mood));
+        assert_eq!(*state.latest_report.lock().unwrap(), Some(mood));
     }
 }
 
@@ -92,7 +96,7 @@ fn invalid_input_preserves_the_previous_mood_without_emitting() {
         assert!(rx.try_recv().is_err());
     }
     let state = app.state::<CheckIns<MockRuntime>>();
-    assert_eq!(*state.latest.lock().unwrap(), Some(Mood::Calm));
+    assert_eq!(*state.latest_report.lock().unwrap(), Some(Mood::Calm));
 }
 
 #[test]
@@ -109,7 +113,7 @@ fn app_exit_stops_the_worker_and_rejects_late_requests() {
         invoke(&pet, json!({"mood": "happy"})).unwrap_err(),
         "Check-in unavailable"
     );
-    assert_eq!(*state.latest.lock().unwrap(), None);
+    assert_eq!(*state.latest_report.lock().unwrap(), None);
 }
 
 #[test]
@@ -123,8 +127,10 @@ fn offline_check_in_emits_one_labeled_fallback_and_can_switch_to_local() {
     invoke(&pet, json!({"mood":"tired","personality":"energetic"})).unwrap();
     let reply = rx.try_recv().unwrap();
     assert_eq!(reply["source"], "missingkey");
-    assert_eq!(reply["state"], "sleeping");
-    assert_eq!(reply["message"], PetDirective::from(Mood::Tired).message);
+    assert_eq!(reply["kind"], "check_in");
+    assert_eq!(reply["mood"], "tired");
+    assert_eq!(reply["state"], "appease");
+    assert_eq!(reply["message"], CheckInReply::from(Mood::Tired).message);
     invoke(&pet, json!({"mood":"calm"})).unwrap();
     assert_eq!(rx.try_recv().unwrap()["source"], "local");
     assert!(rx.try_recv().is_err());

@@ -20,4 +20,4 @@ pub fn run() {
 
 mod ai;
 mod check_ins;
-mod models;
+pub mod models;

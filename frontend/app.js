@@ -36,9 +36,14 @@ const sources = {
   fallback: "Local reply · OpenAI unavailable",
 };
 
-function show({ state, message, source }) {
+function show({ state, message, source, mood }) {
   replySource.textContent = sources[source] ?? "";
   replySource.hidden = !replySource.textContent;
+  for (const button of moods.querySelectorAll("[data-mood]")) {
+    if (button.dataset.mood === mood)
+      button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
   dialogue.textContent = message;
   animator.setState(state);
 }

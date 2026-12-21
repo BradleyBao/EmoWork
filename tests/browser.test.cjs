@@ -36,12 +36,16 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
   assert.equal(await page.isVisible("#preview-note"), true);
   assert.ok(await page.isHidden("#dialogue-options"));
   for (const [mood, pose, text] of [
-    ["happy", "interacting", /wing flap/],
+    ["happy", "happy", /song/],
     ["calm", "idle", /company/],
-    ["tired", "sleeping", /rest/],
-    ["stressed", "interacting", /breath/],
+    ["tired", "appease", /rest/],
+    ["stressed", "appease", /breath/],
   ]) {
     await page.click(`[data-mood="${mood}"]`);
+    assert.equal(
+      await page.getAttribute("[aria-current=true]", "data-mood"),
+      mood,
+    );
     assert.equal(await state(), pose);
     assert.match(await page.textContent("#dialogue-text"), text);
   }
@@ -57,6 +61,7 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
     assert.equal(await state(), pose);
     assert.match(await page.textContent("#dialogue-text"), text);
   }
+  assert.equal(await page.locator("[aria-current=true]").count(), 0);
   assert.equal(await page.getAttribute(":focus", "data-mood"), "happy");
   await page.keyboard.press("Control+3");
   assert.equal(await state(), "idle");
@@ -127,9 +132,16 @@ test("desktop waits for its one listener, prevents double submits and recovers a
   assert.match(await page.textContent("#dialogue-text"), /retry/);
   await page.click("[data-mood=happy]");
   await page.evaluate(() => {
-    window.emit({ state: "interacting", message: "<b>Native reply</b>" });
+    window.emit({
+      kind: "check_in",
+      mood: "happy",
+      state: "happy",
+      source: "local",
+      message: "<b>Native reply</b>",
+    });
     window.finish();
   });
+  assert.equal(await page.textContent("#current-state"), "happy");
   assert.equal(await page.textContent("#dialogue-text"), "<b>Native reply</b>");
   assert.equal(await page.locator("#dialogue-text b").count(), 0);
   await page.keyboard.press("4");
@@ -195,10 +207,13 @@ test("OpenAI is opt-in, shows the response source and recovers after fallback", 
     await page.evaluate((payload) => window.respond(payload), {
       source,
       message,
-      state: "sleeping",
+      kind: "check_in",
+      mood: "tired",
+      state: "appease",
     });
     await page.waitForSelector("#mood-checkin:enabled");
     assert.equal(await page.textContent("#dialogue-text"), message);
+    assert.equal(await page.textContent("#current-state"), "appease");
   };
   assert.equal(await page.isChecked("#use-openai"), false);
   assert.ok(await page.isDisabled("#personality"));
@@ -227,5 +242,31 @@ test("OpenAI is opt-in, shows the response source and recovers after fallback", 
     ["check_in_mood", { mood: "tired", personality: "calm" }],
     ["check_in_mood", { mood: "tired", personality: "energetic" }],
     ["check_in_mood", { mood: "tired" }],
+  ]);
+});
+
+test("check-in reactions loop, a direct interaction ends, and interruptions clear accents", async (t) => {
+  const page = await openApp(t);
+  const frames = await page.evaluate(async () => {
+    const { DuckAnimator } = await import("/animator.js");
+    const { CAMPUS_DUCK_SPRITE } = await import("/sprite.js");
+    const duck = new DuckAnimator({
+      canvas: document.createElement("canvas"),
+      spriteConfig: CAMPUS_DUCK_SPRITE,
+    });
+    // Reuse the page's textures and step the sequence without a second renderer.
+    await duck.preloadAnimations();
+    return ["happy", "appease", "sleeping", "interacting"].map((state) => {
+      duck.setState(state);
+      // Advance past an entire sequence without waiting on the display's refresh rate.
+      duck._update({ deltaTime: 240 });
+      return [duck.getState(), duck.reaction.context.instructions.length > 0];
+    });
+  });
+  assert.deepEqual(frames, [
+    ["happy", true],
+    ["appease", true],
+    ["sleeping", false],
+    ["idle", false],
   ]);
 });
