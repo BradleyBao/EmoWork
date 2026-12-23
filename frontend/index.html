@@ -17,13 +17,12 @@
   </head>
   <body>
     <main id="app" aria-label="EmoWork desktop companion">
-      <section aria-label="Companion canvas">
+      <section id="companion" aria-label="Companion">
+        <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
+          <p id="dialogue-text">hi</p>
+        </aside>
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
       </section>
-
-      <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
-        <p id="dialogue-text">hi</p>
-      </aside>
 
       <section id="state-controls" aria-label="Duck state test controls">
         <button type="button" data-state="idle">1 · Idle</button>
