@@ -83,14 +83,16 @@ export class DuckAnimator {
    * @param {HTMLCanvasElement} options.canvas - for canvas
    * @param {object} options.spriteConfig - objects from sprite.js
    * @param {number} [options.pixelScale=6] - pixel magnification
+   * @param {function(string): void} [options.onStateChange] - called when a state is set
    */
-  constructor({ canvas, spriteConfig, pixelScale = 6 }) {
+  constructor({ canvas, spriteConfig, pixelScale = 6, onStateChange }) {
     if (!canvas) {
       throw new Error("DuckAnimator requires a target <canvas> element.");
     }
     this.canvas = canvas;
     this.spriteConfig = spriteConfig;
     this.pixelScale = pixelScale;
+    this.onStateChange = onStateChange;
 
     this.app = null;
     this.stageContainer = new Container();
@@ -252,6 +254,7 @@ export class DuckAnimator {
     this.elapsedFrames = 0;
     this.returnState = returnTo;
     this._applySequenceFrame(0);
+    this.onStateChange?.(targetState);
   }
 
   /** Play the happy/interacting animation once and return to idle. */

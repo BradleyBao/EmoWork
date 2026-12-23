@@ -16,9 +16,6 @@
     </script>
   </head>
   <body>
-    <div class="drag-bar">
-      <div class="drag-handle" data-tauri-drag-region></div>
-    </div>
     <main id="app" aria-label="EmoWork desktop companion">
       <section aria-label="Companion canvas">
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
@@ -42,7 +39,8 @@
         <ul>
           <li><strong>Buttons:</strong> Click any button above to switch the duck's state directly.</li>
           <li><strong>Keyboard:</strong> Press <code>1</code> (Idle), <code>2</code> (Walking), <code>3</code> (Sleeping), <code>4</code> (Interacting), or <code>5</code> (Walk &amp; Quack).</li>
-          <li><strong>Mouse Click:</strong> While in <code>idle</code>, click directly on the duck canvas to trigger the happy transition animation (plays once and returns to <code>idle</code>).</li>
+          <li><strong>Click:</strong> While the duck is idle, click it once for the happy animation or double-click it for one Walk &amp; Quack cycle.</li>
+          <li><strong>Drag:</strong> Press and drag the duck to move the desktop window.</li>
           <li><strong>Audio Note:</strong> If the quack sound in <em>Walk &amp; Quack</em> is muted, click anywhere on the page once to allow browser audio playback.</li>
         </ul>
       </section>
