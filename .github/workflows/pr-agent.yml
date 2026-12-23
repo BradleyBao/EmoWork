@@ -1,5 +1,5 @@
 
-name: PR Agent (Gemini)
+name: PR Agent (Groq)
 
 on:
   pull_request:
@@ -32,12 +32,12 @@ jobs:
           # GitHub authentication
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-          # Gemini model configuration
-          config.model: "gemini/gemini-3.8-flash"
+          # Groq model configuration
+          config.model: "groq/openai/gpt-oss-120b"
           config.fallback_models: '[]'
 
-          # Gemini API Key
-          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Groq API Key
+          GROQ.KEY: ${{ secrets.GROQ_API_KEY }}
 
           # PR Agent features
           github_action_config.auto_review: "true"
