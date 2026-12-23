@@ -23,7 +23,7 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ### `animator.js`
 
-- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, and interacting.
+- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, interacting, happy and appease.
 - Implement breathing, blinking, walking, jumping, sleeping, and teleport effects. Make interactions interrupt idle or movement immediately.
 - Draw eye tracking, expressions, and sleep particles from the current state. Keep the frame rate and animation timing independent of the routine polling interval.
 - Draw expressions and props from `sprite.js`. Resize the canvas for device pixel ratio without blurring the pixels.
@@ -44,7 +44,30 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ## Rust and Tauri: `src-tauri/`
 
-The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL and the OpenAI integration are pending.
+The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders.
+
+The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL is pending. Mood check-ins support optional OpenAI dialogue in Rust and do not start the activity collector.
+
+### Mood check-in contract for #7, #8 and #13
+
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood` and an optional `personality`. Omit `personality` for a local reply. Passing `default` (Playful), `calm` or `energetic` requests OpenAI dialogue. Rust emits one `CheckInReply` to the calling window, then resolves the command without a payload. Render the message as plain text and pass the state to the animator.
+
+| Reported mood | Reply state | What the duck does                               |
+| ------------- | ----------- | ------------------------------------------------ |
+| happy         | happy       | Loops a little song with floating notes          |
+| calm          | idle        | Keeps quiet company                              |
+| tired         | appease     | Stays awake and raises a wing with a heart (#25) |
+| stressed      | appease     | Offers the same comfort with a breathing prompt  |
+
+Sending `{"mood":"tired"}` produces `{"kind":"check_in","mood":"tired","state":"appease","message":"Want to rest your eyes for a minute?","source":"local"}`. The `interacting` animation plays once for an immediate action such as a click. Check-ins never request `interacting` or `sleeping`.
+
+`src/check_ins.rs` handles check-ins in order on one background task. It rejects submissions when the queue is full and stops on exit. Invalid input produces no event and leaves the previous report unchanged. The worker keeps the latest self-report and check-in time in memory. Check-ins never start a collector. Only `message` and `source` (`local`, `openai`, `missingkey` or `fallback`) vary with the provider. Rust always chooses the reaction. In a browser the bridge simulates replies locally. A failed desktop connection disables check-ins and leaves the animation demos available.
+
+#### Passive activity and mood estimates
+
+`PassiveDirective` is a separate snapshot for the activity view. It never goes through `check_in_mood` or `pet-directive`, changes the last self-report or triggers dialogue. For example, `{"kind":"passive","activity":"idle","estimatedMood":null,"state":"sleeping"}` lets the duck nap while the person is away. Active use normally shows `idle`. The `waiting` and `stopped` states clear any estimate and return the duck to idle.
+
+Only a separate estimator can supply `estimatedMood`. Label it as an estimate when present. A passive estimate of `tired` can show a nap. Activity alone leaves the estimate null. This contract does not implement a classifier.
 
 ### App setup and configuration
 
@@ -76,16 +99,16 @@ The current Tauri config opens a standard 800 x 600 window. A transparent, frame
 
 ### `src/ai/openai.rs`
 
-- Build optional dialogue from a trigger, current routine context, and the selected character personality. Keep prompts and HTTP requests on the Rust side.
-- Read the API key from local configuration or the environment; never put it in frontend code or commit it. The existing `.env` file is ignored but is not wired into the app yet.
-- Set request timeouts and handle API errors. Return a short local fallback response when the key is absent or the service fails.
+- The Rust client sends a mood check-in trigger, the reported mood, minutes since the previous check-in and a personality prompt to the Responses API using `gpt-4.1-mini`. The interval is session context. It does not measure time worked.
+- Read the key at launch as described in [the setup instructions](../README.md#optional-openai-dialogue). Keep requests, credentials and provider error bodies inside Rust.
+- Allow three seconds to connect and eight seconds total. Fall back to the existing local mood response on failure, refusal, empty text or a reply over 140 characters.
 
 ## First integration path
 
 1. Render one character in `frontend/` and make click and idle states work without Rust events.
 2. Define one command payload and one Rust-to-frontend directive in `models.rs` and `bridge.js`. Use them for a mood check-in or reminder end to end.
 3. Add simulated sensor readings, activity classification, and routine persistence. Verify the UI can display the resulting directive.
-4. Connect the Windows DLL after its ABI is confirmed, then add optional AI dialogue. Keep the simulated path available for development on other platforms.
+4. Connect the Windows DLL after its ABI is confirmed. Keep the simulated path available for development on other platforms.
 
 The root launchers `run.sh` and `run.ps1` check local prerequisites and launch `cargo tauri dev` from `src-tauri/`. See `README.md` for setup.
 

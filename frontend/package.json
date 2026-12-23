@@ -4,12 +4,12 @@
   "description": "",
   "main": "animator.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test ../tests/bridge.test.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "pixi.js": "^8.23.0"
   }
