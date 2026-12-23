@@ -6,7 +6,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EmoWork</title>
-    <div data-tauri-drag-region style="height: 40px; width: 100%; position: fixed; top: 0; left: 0;"></div>
     <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
       {
@@ -17,6 +16,9 @@
     </script>
   </head>
   <body>
+    <div class="drag-bar">
+      <div class="drag-handle" data-tauri-drag-region></div>
+    </div>
     <main id="app" aria-label="EmoWork desktop companion">
       <section aria-label="Companion canvas">
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
