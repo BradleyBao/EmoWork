@@ -3,5 +3,5 @@
 /target/
 /gen/schemas
 
-# Locally supplied Windows sensor library
-/libs/OpenStudyKitCollectors.dll
+# Locally supplied sensor library
+/libs/OpenStudyKitCollectors*
