@@ -4,4 +4,7 @@
 /gen/schemas
 
 # Locally supplied sensor library
-/libs/OpenStudyKitCollectors*
+/libs/OpenStudyKitCollectors.dll
+
+# Locally supplied macOS collector
+/libs/OpenStudyKitCollectors.dylib
