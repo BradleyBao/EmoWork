@@ -47,6 +47,13 @@ jobs:
           config.model: "openai/deepseek-v4-flash-0731"
           config.fallback_models: '[]'
 
+          # Token limits
+          config.custom_model_max_tokens: "@int 128000"
+          config.max_model_tokens: "@int 64000"
+
+          # Optimization
+          config.skip_unchanged_diff: "@bool true"
+
           # OpenAI-compatible API
           OPENAI.API_BASE: ${{ vars.OPENAI_API_BASE }}
           OPENAI.KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -66,4 +73,4 @@ jobs:
           github_action_config.handle_push_trigger: "false"
 
           # Response language
-          config.response_language: "zh-CN"
+          # config.response_language: "zh-CN"
