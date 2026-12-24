@@ -48,11 +48,11 @@ jobs:
           config.fallback_models: '[]'
 
           # Token limits
-          config.custom_model_max_tokens: "@int 128000"
-          config.max_model_tokens: "@int 64000"
+          config.custom_model_max_tokens: "128000"
+          config.max_model_tokens: "64000"
 
-          # Optimization
-          config.skip_unchanged_diff: "@bool true"
+          # Skip unchanged reviews
+          config.skip_unchanged_diff: "true"
 
           # OpenAI-compatible API
           OPENAI.API_BASE: ${{ vars.OPENAI_API_BASE }}
