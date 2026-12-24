@@ -1,6 +1,6 @@
 // Procedural rendering engine (subtle 1-2px pixel-art motion + state transitions)
 
-import { Application, Assets, Container, Sprite, TextureStyle } from "pixi.js";
+import { Application, Assets, Container, Graphics, Sprite, TextureStyle } from "pixi.js";
 
 // Keep pixel edges crisp
 TextureStyle.defaultOptions.scaleMode = "nearest";
@@ -11,6 +11,8 @@ const STATE_SPEEDS = {
   walk_quack: 0.10,
   sleeping: 0.06,
   interacting: 0.12,
+  happy: 0.13,
+  appease: 0.06,
 };
 
 // Subtle 10-frame sequences (logical pixel offsets; at pixelScale=6, 0.17 ~= 1px, 0.33 ~= 2px)
@@ -63,6 +65,30 @@ const STATE_FRAMES = {
     { tex: 0, dy: 0.1 },
     { tex: 0, dy: 0.0 },
   ],
+  happy: [
+    { tex: 1, dy: 0 },
+    { tex: 2, dy: -0.4 },
+    { tex: 2, dy: -0.8 },
+    { tex: 2, dy: -0.4 },
+    { tex: 1, dy: 0 },
+    { tex: 0, dy: 0 },
+    { tex: 1, dy: -0.2 },
+    { tex: 2, dy: -0.5 },
+    { tex: 2, dy: -0.2 },
+    { tex: 1, dy: 0 },
+  ],
+  appease: [
+    { tex: 1, lift: 1 },
+    { tex: 1, lift: 1.5 },
+    { tex: 1, lift: 2 },
+    { tex: 1, lift: 2 },
+    { tex: 1, lift: 1.5 },
+    { tex: 1, lift: 1 },
+    { tex: 1, lift: 0.5 },
+    { tex: 0, lift: 0 },
+    { tex: 1, lift: 0 },
+    { tex: 1, lift: 0.5 },
+  ],
   interacting: [
     { tex: 0, dy: 0.0 },
     { tex: 1, dy: -0.2 },
@@ -77,23 +103,58 @@ const STATE_FRAMES = {
   ],
 };
 
+// Pixel accents in the duck's 24 × 24 frame. Draw behind the body so the
+// shoulder stays hidden as the far wing reaches out.
+function drawReaction(layer, state, pose, frame) {
+  layer.clear();
+  if (state === "happy") {
+    const note = (x, y, color) => {
+      layer.rect(x, y + 3, 2, 1.5)
+        .rect(x + 1, y, 1, 3)
+        .rect(x + 2, y + 0.5, 1.5, 1).fill(color);
+    };
+    note(0.5, 1.5 + pose.dy, 0x0d9488);
+    note(20, 2.5 + Math.abs(frame - 5) * 0.5, 0xc64f7d);
+  } else if (state === "appease") {
+    const tip = 10.5 - pose.lift * 2.5;
+    const elbow = 13.5 - pose.lift * 1.5;
+    layer.rect(0.5, tip, 2, 1.25).fill(0xc5c6c8)
+      .rect(0.5, tip + 1.25, 2.5, elbow - tip - 1.25)
+      .rect(1.5, elbow, 3, 15 - elbow)
+      .rect(3, 13.5, 3, 2.5).fill(0x9d9ea2)
+      .rect(0.5, tip + 1.25, 1, elbow - tip - 1.25)
+      .rect(1.5, elbow, 1.25, 15 - elbow)
+      .rect(2.75, 15, 3, 1.25).fill(0x77787d)
+      .rect(2.75, 13.5, 1.25, 1.5).fill(0x484b54);
+
+    const top = 4 - pose.lift;
+    layer.rect(15.5, top, 2, 1).rect(18.5, top, 2, 1)
+      .rect(14.5, top + 1, 7, 2).rect(15.5, top + 3, 5, 1)
+      .rect(16.5, top + 4, 3, 1).rect(17.5, top + 5, 1, 1).fill(0xe14d69)
+      .rect(15.5, top + 1, 1, 1).fill(0xffc2c8);
+  }
+}
+
 export class DuckAnimator {
   /**
    * @param {object} options
    * @param {HTMLCanvasElement} options.canvas - for canvas
    * @param {object} options.spriteConfig - objects from sprite.js
+   * @param {(state: string) => void} [options.onStateChange]
    * @param {number} [options.pixelScale=6] - pixel magnification
    */
-  constructor({ canvas, spriteConfig, pixelScale = 6 }) {
+  constructor({ canvas, spriteConfig, pixelScale = 6, onStateChange }) {
     if (!canvas) {
       throw new Error("DuckAnimator requires a target <canvas> element.");
     }
     this.canvas = canvas;
+    this.onStateChange = onStateChange;
     this.spriteConfig = spriteConfig;
     this.pixelScale = pixelScale;
 
     this.app = null;
     this.stageContainer = new Container();
+    this.reaction = new Graphics();
     this.duckSprite = new Sprite();
 
     this.textureMap = new Map(); // path -> Texture
@@ -133,7 +194,7 @@ export class DuckAnimator {
     this.duckSprite.anchor.set(0.5);
     this.duckSprite.position.set(baseSize.width / 2, baseSize.height / 2);
 
-    this.stageContainer.addChild(this.duckSprite);
+    this.stageContainer.addChild(this.reaction, this.duckSprite);
     this.app.stage.addChild(this.stageContainer);
 
     await this.preloadAnimations();
@@ -194,6 +255,7 @@ export class DuckAnimator {
       baseSize.height / 2 + (pose.dy || 0)
     );
     this.duckSprite.rotation = 0;
+    drawReaction(this.reaction, this.currentState, pose, index);
 
     if (pose.quack) {
       this._playQuackSound();
@@ -229,7 +291,6 @@ export class DuckAnimator {
     }
   }
 
-  // change duck action: 'idle' | 'walking' | 'sleeping' | 'interacting'
   /**
    * @param {string} nextState
    * @param {object} [options]
@@ -250,11 +311,15 @@ export class DuckAnimator {
     this.currentSequence = STATE_FRAMES[targetState] || [];
     this.frameIndex = 0;
     this.elapsedFrames = 0;
-    this.returnState = returnTo;
+    this.returnState = returnTo ?? (targetState === "interacting" ? "idle" : null);
     this._applySequenceFrame(0);
+    // WebKit can suspend animation frames while IPC still delivers new states.
+    // Paint the first frame alongside the new dialogue, even with a paused ticker.
+    this.app?.render();
+    this.onStateChange?.(this.currentState);
   }
 
-  /** Play the happy/interacting animation once and return to idle. */
+  /** Play the click interaction once and return to idle. */
   triggerInteraction() {
     this.setState("interacting", { returnTo: "idle" });
   }

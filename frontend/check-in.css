@@ -1,0 +1,162 @@
+body {
+  margin: 0;
+  background: #f7f8ee;
+  color: #193f34;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+}
+
+#app {
+  box-sizing: border-box;
+  height: 100vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 12px;
+}
+
+#app > * {
+  flex: none;
+}
+
+#app #dialogue-bubble {
+  order: -1;
+  position: relative;
+  inset: auto;
+  margin-top: auto;
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  max-width: none;
+  padding: 14px;
+  border: 1px solid #98b5a4;
+  border-radius: 14px;
+  background: white;
+  text-align: center;
+  font:
+    600 17px/1.4 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+#dialogue-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 7px);
+  width: 12px;
+  height: 12px;
+  background: white;
+  border: solid #98b5a4;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+#app p {
+  margin: 0;
+}
+
+#app #pet-canvas {
+  display: block;
+  position: static;
+  image-rendering: pixelated;
+}
+
+#app fieldset {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#mood-checkin,
+#test-guide {
+  width: min(100%, 420px);
+}
+
+#app button {
+  flex: 1 0 auto;
+  cursor: pointer;
+  color: inherit;
+  background: #e0eee2;
+  border: 1px solid #9abaac;
+  border-radius: 9px;
+  font:
+    600 15px/1.3 system-ui,
+    sans-serif;
+  padding: 11px 12px;
+}
+
+#app button:enabled:hover {
+  background: #c6e2cc;
+}
+
+#app #mood-checkin button[aria-current="true"],
+#app button:enabled:active {
+  background: #215a45;
+  color: white;
+}
+
+#app button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#app :focus-visible {
+  outline: 3px solid #126347;
+  outline-offset: 2px;
+}
+
+#preview-note,
+#test-guide {
+  font-size: 14px;
+  color: #405e53;
+}
+
+#app #test-guide {
+  background: transparent;
+  margin-bottom: auto;
+}
+
+summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+summary span {
+  float: right;
+  font-size: 13px;
+}
+
+#app #state-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
+}
+
+#app #state-controls button {
+  font-size: 14px;
+  padding: 7px 2px;
+}
+
+#app #test-guide p {
+  margin-top: 10px;
+}
+
+@media (max-height: 540px) {
+  #app {
+    padding-block: 10px;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 370px) {
+  #app #mood-checkin button {
+    flex: 1 0 40%;
+  }
+}

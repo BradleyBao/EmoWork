@@ -1,5 +1,15 @@
 // TODO Pixel Dictionaries (pet itself, water cup, calendar tools, and all other pixel-like sprites)
 // Read docs/STRUCTURE.md for details
+const awakeFrames = [
+  "./assets/duck/idle-0.png",
+  "./assets/duck/idle-1.png",
+];
+const flapFrames = [
+  "./assets/duck/interact-trans-0.png",
+  "./assets/duck/interact-trans-1.png",
+  "./assets/duck/interact-0.png",
+];
+
 export const CAMPUS_DUCK_SPRITE = {
   id: "campus-duck",
   frameSize: { width: 24, height: 24 },
@@ -14,10 +24,10 @@ export const CAMPUS_DUCK_SPRITE = {
 
   // Status and their png
   animations: {
-    idle: [
-      "./assets/duck/idle-0.png",
-      "./assets/duck/idle-1.png",
-    ],
+    idle: awakeFrames,
+    appease: awakeFrames,
+    happy: flapFrames,
+    interacting: flapFrames,
     walking: [
       "./assets/duck/walk-0.png",
       "./assets/duck/walk-1.png",
@@ -39,11 +49,6 @@ export const CAMPUS_DUCK_SPRITE = {
       "./assets/duck/sleep-1.png",
       "./assets/duck/sleep-2.png",
       "./assets/duck/sleep-3.png",
-    ],
-    interacting: [
-      "./assets/duck/interact-trans-0.png",
-      "./assets/duck/interact-trans-1.png",
-      "./assets/duck/interact-0.png",
     ],
   },
 
