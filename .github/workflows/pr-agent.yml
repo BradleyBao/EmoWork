@@ -1,19 +1,14 @@
 
-name: PR Agent (Groq)
+name: PR Agent (DeepSeek V4 Flash)
 
 on:
   pull_request:
     types:
       - opened
-      - reopened
-      - ready_for_review
-      - review_requested
 
   issue_comment:
     types:
       - created
-
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,7 +18,21 @@ permissions:
 jobs:
   pr_agent:
     name: PR Agent Review
-    if: github.event.sender.type != 'Bot'
+
+    # Only run on:
+    # 1. Newly opened PRs
+    # 2. The exact /review command on a PR
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (
+        github.event_name == 'pull_request' ||
+        (
+          github.event_name == 'issue_comment' &&
+          github.event.issue.pull_request != null &&
+          github.event.comment.body == '/review'
+        )
+      )
+
     runs-on: ubuntu-latest
 
     steps:
@@ -34,21 +43,34 @@ jobs:
           # GitHub authentication
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-          # Groq model configuration
-          config.model: "groq/openai/gpt-oss-120b"
+          # Model configuration
+          config.model: "openai/deepseek-v4-flash-0731"
           config.fallback_models: '[]'
 
-          # Groq API Key
-          GROQ.KEY: ${{ secrets.GROQ_API_KEY }}
+          # Token limits
+          config.custom_model_max_tokens: "@int 128000"
+          config.max_model_tokens: "@int 64000"
 
-          # PR Agent features
+          # Optimization
+          config.skip_unchanged_diff: "@bool true"
+
+          # OpenAI-compatible API
+          OPENAI.API_BASE: ${{ vars.OPENAI_API_BASE }}
+          OPENAI.KEY: ${{ secrets.OPENAI_API_KEY }}
+
+          # MicuAPI User-Agent
+          LITELLM.EXTRA_HEADERS: '{"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0"}'
+
+          # PR-Agent features
           github_action_config.auto_review: "true"
-          github_action_config.auto_describe: "true"
-          github_action_config.auto_improve: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
 
-          # Automatic PR trigger configuration
-          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "review_requested"]'
+          # Only automatically review newly opened PRs
+          github_action_config.pr_actions: '["opened"]'
+
+          # Explicitly disable automatic push handling
+          github_action_config.handle_push_trigger: "false"
 
           # Response language
           # config.response_language: "zh-CN"
-
