@@ -16,13 +16,16 @@
     </script>
   </head>
   <body>
+    <div class="drag-bar">
+      <div class="drag-handle" data-tauri-drag-region></div>
+    </div>
     <main id="app" aria-label="EmoWork desktop companion">
       <section aria-label="Companion canvas">
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
       </section>
 
       <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
-        <p id="dialogue-text"></p>
+        <p id="dialogue-text">hi</p>
       </aside>
 
       <section id="state-controls" aria-label="Duck state test controls">
