@@ -60,6 +60,12 @@ export const CAMPUS_DUCK_SPRITE = {
       "./assets/duck/interact-eyes-left-up.png",
       "./assets/duck/interact-eyes-left-down.png",
     ],
+    appease: [
+      "./assets/duck/idle-1.png",
+      "./assets/duck/appease-trans-0.png",
+      "./assets/duck/appease-trans-1.png",
+      "./assets/duck/appease-0.png",
+    ],
   },
 
   // Expression png

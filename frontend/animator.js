@@ -12,6 +12,7 @@ const STATE_SPEEDS = {
   sleeping: 0.06,
   interact_happy: 0.12,
   interact_eyes: 0.08,
+  appease: 0.08,
 };
 
 // Subtle 10-frame sequences (logical pixel offsets; at pixelScale=6, 0.17 ~= 1px, 0.33 ~= 2px)
@@ -75,6 +76,18 @@ const STATE_FRAMES = {
     { tex: 1, dy: -0.2 },
     { tex: 0, dy: -0.1 },
     { tex: 0, dy: 0.0 },
+  ],
+  appease: [
+    { tex: 0, dy: 0.0, rot: 0.0 },
+    { tex: 1, dy: 0.0, rot: -0.04 },
+    { tex: 2, dy: -0.1, rot: -0.07 },
+    { tex: 3, dy: -0.15, rot: -0.09 },
+    { tex: 3, dy: -0.05, rot: -0.06 },
+    { tex: 3, dy: -0.15, rot: -0.09 },
+    { tex: 3, dy: -0.05, rot: -0.06 },
+    { tex: 2, dy: -0.05, rot: -0.05 },
+    { tex: 1, dy: 0.0, rot: -0.02 },
+    { tex: 0, dy: 0.0, rot: 0.0 },
   ],
 };
 
@@ -198,7 +211,7 @@ export class DuckAnimator {
       baseSize.width / 2,
       baseSize.height / 2 + (pose.dy || 0)
     );
-    this.duckSprite.rotation = 0;
+    this.duckSprite.rotation = pose.rot || 0;
 
     if (pose.quack) {
       this._playQuackSound();
