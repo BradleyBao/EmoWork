@@ -30,6 +30,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "1") animator.setState("idle");
   if (event.key === "2") animator.setState("walking");
   if (event.key === "3") animator.setState("sleeping");
-  if (event.key === "4") animator.setState("interacting");
+  if (event.key === "4") animator.setState("interact_happy");
   if (event.key === "5") animator.setState("walk_quack");
+  if (event.key === "6") animator.setState("interact_eyes");
 });
