@@ -15,27 +15,26 @@ html, body {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-#pet-stage {
-  width: 80%;
-  height: 80%;
-  padding: 8px;
+#app {
+  height: 100%;
+}
+
+#companion {
+  position: fixed;
+  z-index: 9999;
+  right: 16px;
+  bottom: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  cursor: grab;
-}
-
-#pet-stage:active {
-  cursor: grabbing;
+  max-width: 100%;
 }
 
 /* Compact dialogue bubble */
 #dialogue-bubble {
-  width: 100%;
-  max-width: 220px;
+  max-width: min(220px, 100%);
   width: fit-content;
+  margin-bottom: -8px; /* Tuck the bubble into the transparent top of the duck frame. */
   background: #fffffff2;
   color: #1e293b;
   border: 2px solid #334155;
@@ -46,40 +45,61 @@ html, body {
   text-align: center;
   word-wrap: break-word;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  position: fixed;
-  right: 130px;
-  bottom: 190px;
 }
 
 #state-controls {
-  position: fixed;
-  bottom: 250px;
+  position: absolute;
+  top: 50%;
 }
 
 #test-guide {
   background: rgba(255, 255, 255, 0.95);
 }
 
-/* Pet container & crisp pixel rendering */
-#pet-wrapper {
-  position: relative;
+#pet-canvas {
   width: 112px;
   height: 112px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-}
-
-#pet-canvas,
-#pet-placeholder {
-  position: fixed;
-  right: 16px;
-  bottom: 52px;
-  z-index: 9999;
-  width: 100%;
-  height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  cursor: grab;
+  touch-action: none;
+}
+
+#pet-canvas:active {
+  cursor: grabbing;
+}
+
+@media (max-width: 460px), (max-height: 490px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  #test-guide {
+    order: 1;
+  }
+
+  #state-controls {
+    order: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  #companion {
+    order: 3;
+  }
+
+  #state-controls,
+  #companion {
+    position: static;
+  }
 }

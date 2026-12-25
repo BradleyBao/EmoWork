@@ -1,6 +1,29 @@
+pub mod ffi;
+
+#[derive(serde::Serialize)]
+struct CursorPosition {
+    x: f64,
+    y: f64,
+}
+
+#[tauri::command]
+fn get_cursor_position(window: tauri::WebviewWindow) -> Option<CursorPosition> {
+    let cursor = window.cursor_position().ok()?;
+    let win_pos = window.inner_position().ok()?;
+    let scale = window.scale_factor().ok()?;
+    if scale <= 0.0 {
+        return None;
+    }
+    Some(CursorPosition {
+        x: (cursor.x - win_pos.x as f64) / scale,
+        y: (cursor.y - win_pos.y as f64) / scale,
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![get_cursor_position])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {

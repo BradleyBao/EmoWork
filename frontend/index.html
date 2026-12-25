@@ -6,7 +6,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EmoWork</title>
-    <div data-tauri-drag-region style="height: 40px; width: 100%; position: fixed; top: 0; left: 0;"></div>
     <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
       {
@@ -18,20 +17,21 @@
   </head>
   <body>
     <main id="app" aria-label="EmoWork desktop companion">
-      <section aria-label="Companion canvas">
+      <section id="companion" aria-label="Companion">
+        <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
+          <p id="dialogue-text">hi</p>
+        </aside>
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
       </section>
-
-      <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
-        <p id="dialogue-text">hi</p>
-      </aside>
 
       <section id="state-controls" aria-label="Duck state test controls">
         <button type="button" data-state="idle">1 · Idle</button>
         <button type="button" data-state="walking">2 · Walking</button>
         <button type="button" data-state="sleeping">3 · Sleeping</button>
-        <button type="button" data-state="interacting">4 · Interacting</button>
+        <button type="button" data-state="interact_happy">4 · interact_happy</button>
         <button type="button" data-state="walk_quack">5 · Walk &amp; Quack</button>
+        <button type="button" data-state="interact_eyes">6 · interact_eyes</button>
+        <button type="button" data-state="appease">7 · appease</button>
       </section>
 
       <section id="test-guide" aria-label="Testing guide">
@@ -40,7 +40,8 @@
         <ul>
           <li><strong>Buttons:</strong> Click any button above to switch the duck's state directly.</li>
           <li><strong>Keyboard:</strong> Press <code>1</code> (Idle), <code>2</code> (Walking), <code>3</code> (Sleeping), <code>4</code> (Interacting), or <code>5</code> (Walk &amp; Quack).</li>
-          <li><strong>Mouse Click:</strong> While in <code>idle</code>, click directly on the duck canvas to trigger the happy transition animation (plays once and returns to <code>idle</code>).</li>
+          <li><strong>Click:</strong> While the duck is idle, click it once for the happy animation or double-click it for one Walk &amp; Quack cycle.</li>
+          <li><strong>Drag:</strong> Press and drag the duck to move the desktop window.</li>
           <li><strong>Audio Note:</strong> If the quack sound in <em>Walk &amp; Quack</em> is muted, click anywhere on the page once to allow browser audio playback.</li>
         </ul>
       </section>

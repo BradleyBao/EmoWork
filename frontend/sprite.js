@@ -40,10 +40,31 @@ export const CAMPUS_DUCK_SPRITE = {
       "./assets/duck/sleep-2.png",
       "./assets/duck/sleep-3.png",
     ],
-    interacting: [
+    interact_happy: [
       "./assets/duck/interact-trans-0.png",
       "./assets/duck/interact-trans-1.png",
       "./assets/duck/interact-0.png",
+    ],
+    // Index order: 0=center, 1..8=mid directions, 9=far left, 10=far up-left, 11=far down-left
+    interact_eyes: [
+      "./assets/duck/idle-1.png",
+      "./assets/duck/interact-eyes-mid-up.png",
+      "./assets/duck/interact-eyes-mid-up-right.png",
+      "./assets/duck/interact-eyes-mid-right.png",
+      "./assets/duck/interact-eyes-mid-down-right.png",
+      "./assets/duck/interact-eyes-mid-down.png",
+      "./assets/duck/interact-eyes-mid-down-left.png",
+      "./assets/duck/interact-eyes-mid-left.png",
+      "./assets/duck/interact-eyes-mid-up-left.png",
+      "./assets/duck/interact-eyes-left.png",
+      "./assets/duck/interact-eyes-left-up.png",
+      "./assets/duck/interact-eyes-left-down.png",
+    ],
+    appease: [
+      "./assets/duck/idle-1.png",
+      "./assets/duck/appease-trans-0.png",
+      "./assets/duck/appease-trans-1.png",
+      "./assets/duck/appease-0.png",
     ],
   },
 
