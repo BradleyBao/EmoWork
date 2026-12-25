@@ -23,7 +23,7 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ### `animator.js`
 
-- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, and interacting.
+- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, interacting, happy and appease.
 - Implement breathing, blinking, walking, jumping, sleeping, and teleport effects. Make interactions interrupt idle or movement immediately.
 - Draw eye tracking, expressions, and sleep particles from the current state. Keep the frame rate and animation timing independent of the routine polling interval.
 - Draw expressions and props from `sprite.js`. Resize the canvas for device pixel ratio without blurring the pixels.
@@ -45,6 +45,27 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 ## Rust and Tauri: `src-tauri/`
 
 The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL and the OpenAI integration are pending.
+
+### Mood check-in contract (proposed for #7 and #8)
+
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood`. Rust emits one `CheckInReply` to the calling window, then resolves the command without a payload. Render the message as plain text and pass the state to the animator.
+
+| Reported mood | Reply state | What the duck does                               |
+| ------------- | ----------- | ------------------------------------------------ |
+| happy         | happy       | Loops a little song with floating notes          |
+| calm          | idle        | Keeps quiet company                              |
+| tired         | appease     | Stays awake and raises a wing with a heart (#25) |
+| stressed      | appease     | Offers the same comfort with a breathing prompt  |
+
+Sending `{"mood":"tired"}` produces `{"kind":"check_in","mood":"tired","state":"appease","message":"Want to rest your eyes for a minute?"}`. The `interacting` animation plays once for an immediate action such as a click. Check-ins never request `interacting` or `sleeping`.
+
+`src/check_ins.rs` handles check-ins in order on one background task. It rejects submissions when the queue is full and stops on exit. Invalid input produces no event and leaves the previous report unchanged. The worker keeps the latest self-report in memory. Check-ins never start a collector. The frontend hookup belongs to #8.
+
+#### Passive activity and mood estimates
+
+`PassiveDirective` is a separate snapshot for the activity view. It never goes through `check_in_mood` or `pet-directive`, changes the last self-report or triggers dialogue. For example, `{"kind":"passive","activity":"idle","estimatedMood":null,"state":"sleeping"}` lets the duck nap while the person is away. Active use normally shows `idle`. The `waiting` and `stopped` states clear any estimate and return the duck to idle.
+
+Only a separate estimator can supply `estimatedMood`. Label it as an estimate when present. A passive estimate of `tired` can show a nap. Activity alone leaves the estimate null. This contract does not implement a classifier.
 
 ### App setup and configuration
 
