@@ -7,12 +7,21 @@
     "frontendDist": "../frontend"
   },
   "app": {
+    "macOSPrivateApi": true,
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "EmoWork",
-        "width": 800,
-        "height": 600,
-        "resizable": true,
+        "width": 500,
+        "height": 500,
+        "minWidth": 180,
+        "minHeight": 180,
+        "x": 300,
+        "y": 300,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "resizable": false,
         "fullscreen": false
       }
     ],

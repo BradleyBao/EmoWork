@@ -10,7 +10,9 @@ const STATE_SPEEDS = {
   walking: 0.13,
   walk_quack: 0.10,
   sleeping: 0.06,
-  interacting: 0.12,
+  interact_happy: 0.12,
+  interact_eyes: 0.08,
+  appease: 0.08,
 };
 
 // Subtle 10-frame sequences (logical pixel offsets; at pixelScale=6, 0.17 ~= 1px, 0.33 ~= 2px)
@@ -63,7 +65,7 @@ const STATE_FRAMES = {
     { tex: 0, dy: 0.1 },
     { tex: 0, dy: 0.0 },
   ],
-  interacting: [
+  interact_happy: [
     { tex: 0, dy: 0.0 },
     { tex: 1, dy: -0.2 },
     { tex: 2, dy: -0.35 },
@@ -75,6 +77,18 @@ const STATE_FRAMES = {
     { tex: 0, dy: -0.1 },
     { tex: 0, dy: 0.0 },
   ],
+  appease: [
+    { tex: 0, dy: 0.0, rot: 0.0 },
+    { tex: 1, dy: 0.0, rot: -0.04 },
+    { tex: 2, dy: -0.1, rot: -0.07 },
+    { tex: 3, dy: -0.15, rot: -0.09 },
+    { tex: 3, dy: -0.05, rot: -0.06 },
+    { tex: 3, dy: -0.15, rot: -0.09 },
+    { tex: 3, dy: -0.05, rot: -0.06 },
+    { tex: 2, dy: -0.05, rot: -0.05 },
+    { tex: 1, dy: 0.0, rot: -0.02 },
+    { tex: 0, dy: 0.0, rot: 0.0 },
+  ],
 };
 
 export class DuckAnimator {
@@ -83,14 +97,16 @@ export class DuckAnimator {
    * @param {HTMLCanvasElement} options.canvas - for canvas
    * @param {object} options.spriteConfig - objects from sprite.js
    * @param {number} [options.pixelScale=6] - pixel magnification
+   * @param {function(string): void} [options.onStateChange] - called when a state is set
    */
-  constructor({ canvas, spriteConfig, pixelScale = 6 }) {
+  constructor({ canvas, spriteConfig, pixelScale = 6, onStateChange }) {
     if (!canvas) {
       throw new Error("DuckAnimator requires a target <canvas> element.");
     }
     this.canvas = canvas;
     this.spriteConfig = spriteConfig;
     this.pixelScale = pixelScale;
+    this.onStateChange = onStateChange;
 
     this.app = null;
     this.stageContainer = new Container();
@@ -104,6 +120,8 @@ export class DuckAnimator {
     this.elapsedFrames = 0;
     this.baseFitScale = 1;
     this.returnState = null;
+    this.eyeTargetIndex = 0;
+    this.eyeStepElapsed = 0;
     this.initialized = false;
   }
 
@@ -193,7 +211,7 @@ export class DuckAnimator {
       baseSize.width / 2,
       baseSize.height / 2 + (pose.dy || 0)
     );
-    this.duckSprite.rotation = 0;
+    this.duckSprite.rotation = pose.rot || 0;
 
     if (pose.quack) {
       this._playQuackSound();
@@ -252,11 +270,54 @@ export class DuckAnimator {
     this.elapsedFrames = 0;
     this.returnState = returnTo;
     this._applySequenceFrame(0);
+    this.onStateChange?.(targetState);
   }
 
   /** Play the happy/interacting animation once and return to idle. */
   triggerInteraction() {
-    this.setState("interacting", { returnTo: "idle" });
+    this.setState("interact_happy", { returnTo: "idle" });
+  }
+
+  /** Set the target eye direction (0..11 matching sprite.js interact_eyes). */
+  setEyeDirection(index) {
+    if (this.currentState !== "interact_eyes" || this.currentTextures.length === 0) return;
+    const maxIdx = this.currentTextures.length - 1;
+    this.eyeTargetIndex = Math.max(0, Math.min(maxIdx, index | 0));
+  }
+
+  _showEyeFrame(index) {
+    this.frameIndex = index;
+    this._applyFrameTexture(this.currentTextures[index]);
+    const baseSize = this.spriteConfig.frameSize || { width: 32, height: 32 };
+    this.duckSprite.position.set(baseSize.width / 2, baseSize.height / 2);
+    this.duckSprite.rotation = 0;
+  }
+
+  _stepEyeTransition() {
+    // 3x4 Cartesian grid mapping for sprite.js interact_eyes indices: col ∈ {-2,-1,0,1}, row ∈ {-1,0,1}
+    const INDEX_TO_GRID = [
+      [0, 0],   // 0: center
+      [0, -1],  // 1: mid-up
+      [1, -1],  // 2: mid-up-right
+      [1, 0],   // 3: mid-right
+      [1, 1],   // 4: mid-down-right
+      [0, 1],   // 5: mid-down
+      [-1, 1],  // 6: mid-down-left
+      [-1, 0],  // 7: mid-left
+      [-1, -1], // 8: mid-up-left
+      [-2, 0],  // 9: far-left
+      [-2, -1], // 10: far-left-up
+      [-2, 1],  // 11: far-left-down
+    ];
+    const [curCol, curRow] = INDEX_TO_GRID[this.frameIndex] || [0, 0];
+    const [tgtCol, tgtRow] = INDEX_TO_GRID[this.eyeTargetIndex] || [0, 0];
+    if (curCol === tgtCol && curRow === tgtRow) return;
+
+    // Move one cell per axis along the shortest monotonic grid path (no dipping through center)
+    const nextCol = curCol + Math.sign(tgtCol - curCol);
+    const nextRow = curRow + Math.sign(tgtRow - curRow);
+    const nextIndex = INDEX_TO_GRID.findIndex(([c, r]) => c === nextCol && r === nextRow);
+    this._showEyeFrame(nextIndex >= 0 ? nextIndex : this.eyeTargetIndex);
   }
 
   getState() {
@@ -278,6 +339,18 @@ export class DuckAnimator {
   }
 
   _update(ticker) {
+    if (this.currentState === "interact_eyes") {
+      if (this.currentTextures.length > 0 && this.frameIndex !== this.eyeTargetIndex) {
+        this.eyeStepElapsed += ticker.deltaTime;
+        // ~60ms per step at 60fps (deltaTime ~= 1 per frame)
+        if (this.eyeStepElapsed >= 3.5) {
+          this.eyeStepElapsed = 0;
+          this._stepEyeTransition();
+        }
+      }
+      return;
+    }
+
     const totalFrames =
       this.currentSequence.length || this.currentTextures.length;
     if (totalFrames <= 1) return;
