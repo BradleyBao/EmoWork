@@ -3,7 +3,7 @@
 /target/
 /gen/schemas
 
-# Locally supplied Windows sensor library
+# Locally supplied sensor library
 /libs/OpenStudyKitCollectors.dll
 
 # Locally supplied macOS collector
