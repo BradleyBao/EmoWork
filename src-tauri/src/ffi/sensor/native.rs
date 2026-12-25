@@ -4,7 +4,6 @@ use libloading::Library;
 use std::sync::Mutex;
 
 const SESSION: i32 = 4;
-const OPTIONS: &[u8] = br#"{"recordLock":false,"recordSleep":false}"#;
 const MAX_EVENT: usize = 65536; // session state JSON is normally under 256 bytes
 type Supported = unsafe extern "C" fn() -> i32;
 type Create = unsafe extern "C" fn(i32, *const u8, i32, *mut i64) -> i32;
@@ -38,14 +37,14 @@ fn detail(op: &str, code: i32) -> String {
     format!("{op} returned {code} ({meaning})")
 }
 
-pub(super) fn connect(path: &Path) -> Result<Box<dyn Backend>, SensorError> {
+pub(super) fn connect(path: &Path, seconds: u16) -> Result<Box<dyn Backend>, SensorError> {
     let unavailable = |e: libloading::Error| SensorError::DllUnavailable {
         path: path.into(),
         detail: e
             .source()
             .map_or_else(|| e.to_string(), |cause| format!("{e} ({cause})")),
     };
-    // Only called with the trusted library at the fixed absolute checkout path.
+    // Only called with the trusted library in the app bundle or development checkout.
     let mut slot = LIBRARY.lock().expect("library load mutex");
     let lib = if let Some(lib) = *slot {
         lib
@@ -85,11 +84,11 @@ pub(super) fn connect(path: &Path) -> Result<Box<dyn Backend>, SensorError> {
                 .map_err(unavailable)?,
         }
     };
-    api.start_session()
+    api.start_session(seconds)
 }
 
 impl Api {
-    fn start_session(self) -> Result<Box<dyn Backend>, SensorError> {
+    fn start_session(self, seconds: u16) -> Result<Box<dyn Backend>, SensorError> {
         let mask = unsafe { (self.supported)() };
         if mask < 0 {
             return Err(SensorError::StartFailed(detail(
@@ -103,9 +102,13 @@ impl Api {
             ));
         }
         let mut handle = 0;
-        // The library reads this static UTF-8 buffer and writes a signed 64-bit handle.
+        let options = serde_json::json!({
+            "recordLock": false, "recordSleep": false, "thresholdSeconds": seconds
+        })
+        .to_string();
+        // The native call reads the UTF-8 options before returning.
         let rc =
-            unsafe { (self.create)(SESSION, OPTIONS.as_ptr(), OPTIONS.len() as i32, &mut handle) };
+            unsafe { (self.create)(SESSION, options.as_ptr(), options.len() as i32, &mut handle) };
         if rc != 0 {
             return Err(SensorError::StartFailed(detail("create", rc)));
         }

@@ -59,11 +59,19 @@ pub struct Sensor {
 }
 
 impl Sensor {
-    /// Open the locally supplied collector from the development checkout.
+    /// Open the locally supplied session collector with its usual 60-second threshold.
     pub fn open() -> Result<Self, SensorError> {
+        Self::open_with_threshold(60)
+    }
+
+    /// Session activity only. Never request lock, sleep, keyboard, mouse or window events.
+    pub fn open_with_threshold(seconds: u16) -> Result<Self, SensorError> {
+        if !(1..=3600).contains(&seconds) {
+            return Err(SensorError::StartFailed("invalid idle threshold".into()));
+        }
         #[cfg(any(all(windows, target_arch = "x86_64"), target_os = "macos"))]
         {
-            open_library(&library_path(), native::connect)
+            open_library(&library_path(), |path| native::connect(path, seconds))
         }
         #[cfg(not(any(all(windows, target_arch = "x86_64"), target_os = "macos")))]
         {
@@ -97,6 +105,17 @@ impl Drop for Sensor {
 
 #[cfg(any(test, all(windows, target_arch = "x86_64"), target_os = "macos"))]
 fn library_path() -> PathBuf {
+    #[cfg(target_os = "macos")]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+        && dir.ends_with("Contents/MacOS")
+        && let Some(contents) = dir.parent()
+    {
+        let bundled = contents.join("Frameworks/OpenStudyKitCollectors.dylib");
+        if bundled.is_file() || !cfg!(debug_assertions) {
+            return bundled;
+        }
+    }
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("libs")
         .join(if cfg!(target_os = "macos") {
