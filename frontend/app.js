@@ -19,11 +19,13 @@ await animator.init();
 setupDuckInteraction(canvas, animator);
 
 // Bind state test buttons
-document.querySelectorAll("#state-controls button[data-state]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    animator.setState(btn.dataset.state);
+document
+  .querySelectorAll("#state-controls button[data-state]")
+  .forEach((btn) => {
+    btn.addEventListener("click", () => {
+      animator.setState(btn.dataset.state);
+    });
   });
-});
 
 // Use keyboard 1,2,3,4,5 to test states
 window.addEventListener("keydown", (event) => {

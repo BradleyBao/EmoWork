@@ -14,10 +14,7 @@ export const CAMPUS_DUCK_SPRITE = {
 
   // Status and their png
   animations: {
-    idle: [
-      "./assets/duck/idle-0.png",
-      "./assets/duck/idle-1.png",
-    ],
+    idle: ["./assets/duck/idle-0.png", "./assets/duck/idle-1.png"],
     walking: [
       "./assets/duck/walk-0.png",
       "./assets/duck/walk-1.png",
@@ -73,13 +70,21 @@ export const CAMPUS_DUCK_SPRITE = {
     happy: { src: "./assets/duck/expr-happy.png", offsetX: 0, offsetY: 0 },
     calm: { src: "./assets/duck/expr-calm.png", offsetX: 0, offsetY: 0 },
     tired: { src: "./assets/duck/expr-tired.png", offsetX: 0, offsetY: 0 },
-    stressed: { src: "./assets/duck/expr-stressed.png", offsetX: 0, offsetY: 0 },
+    stressed: {
+      src: "./assets/duck/expr-stressed.png",
+      offsetX: 0,
+      offsetY: 0,
+    },
   },
 
   // props
   props: {
     water: { src: "./assets/duck/prop-water.png", offsetX: 14, offsetY: 8 },
     grass: { src: "./assets/duck/prop-grass.png", offsetX: 2, offsetY: 12 },
-    reminder: { src: "./assets/duck/prop-reminder.png", offsetX: 13, offsetY: 2 },
+    reminder: {
+      src: "./assets/duck/prop-reminder.png",
+      offsetX: 13,
+      offsetY: 2,
+    },
   },
 };
