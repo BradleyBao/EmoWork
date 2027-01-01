@@ -30,3 +30,7 @@ On Windows, run `.\run.ps1` in PowerShell. Both scripts check for Rust and the T
 ## Check Rust changes
 
 Run `./scripts/check.sh` from the project root before pushing. It runs the same checks as Rust CI: formatting, Clippy with warnings treated as errors, and tests. Use Bash with the Tauri system build dependencies installed. If you use rustup, install the required components with `rustup component add rustfmt clippy`.
+
+## Check frontend changes
+
+From `frontend/`, run `npm ci` once and then `npm run check` before pushing. This checks formatting with Prettier and validates `index.html` with HTML-Validate, matching Frontend CI. Run `npm run format` to apply Prettier formatting.
