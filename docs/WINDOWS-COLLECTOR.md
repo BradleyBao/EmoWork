@@ -19,14 +19,16 @@ cargo run --locked --example collector_probe
 
 ## Test the Windows loader with a synthetic DLL
 
-In a disposable clean Windows x64 checkout, run the following in PowerShell from `src-tauri/`. The fixture exports the documented functions and returns a fixed idle event. The test checks buffer resizing, an empty queue, shutdown and a second session.
+The [Windows collector workflow](../.github/workflows/windows-collector.yml) runs the sensor unit tests and loads a synthetic DLL on Windows x64 for changes to the adapter, fixture, workflow or Cargo dependencies. The fixture returns an active event followed by an idle event large enough to require a buffer resize. The test checks that the queue then empties and that a new session can start after both implicit and explicit shutdown. The fixture reads no system input. The real DLL still needs the Windows acceptance check below.
+
+To repeat the loader test, use a disposable clean Windows x64 checkout and run the following in PowerShell from `src-tauri/`. Keep the fixture out of the checkout you use to run EmoWork.
 
 ```powershell
 if (Test-Path libs/OpenStudyKitCollectors.dll) { throw "Use a clean checkout for the fixture test." }
 New-Item -ItemType Directory -Force libs | Out-Null
 rustc --edition=2021 --crate-type cdylib tests/fixtures/session_collector.rs -o libs/OpenStudyKitCollectors.dll
 if ($LASTEXITCODE -ne 0) { throw "Fixture compilation failed." }
-cargo test --locked --test collector_fixture -- --ignored
+cargo test --locked --test collector_fixture -- --include-ignored
 ```
 
 ## Windows acceptance check

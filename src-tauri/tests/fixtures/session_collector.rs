@@ -2,7 +2,9 @@
 use std::sync::Mutex;
 
 const HANDLE: i64 = 1_i64 << 37;
-const SAMPLE: &[u8] = br#"{"collectorId":"idle-activity","eventType":"idle","data":{"secondsSinceLastInput":"72.125"}}"#;
+const ACTIVE: &[u8] =
+    br#"{"collectorId":"idle-activity","eventType":"active","data":{"secondsSinceLastInput":"0"}}"#;
+const IDLE: &[u8] = br#"{"collectorId":"idle-activity","eventType":"idle","data":{"secondsSinceLastInput":"72.125"}}"#;
 
 #[derive(PartialEq)]
 enum Phase {
@@ -61,17 +63,19 @@ pub unsafe extern "C" fn osk_read(handle: i64, output: *mut u8, capacity: i32) -
         return -1;
     }
     let mut consumed = READ_COUNT.lock().unwrap();
-    if *consumed == 1 {
-        return 0;
-    }
-    // Pad valid JSON to force a retry with a larger caller-owned buffer.
-    let size = SAMPLE.len() + 700;
+    // Only the idle event needs a larger buffer. A short read must leave it queued.
+    let (sample, padding) = match *consumed {
+        0 => (ACTIVE, 0),
+        1 => (IDLE, 700),
+        _ => return 0,
+    };
+    let size = sample.len() + padding;
     if (capacity as usize) >= size {
         if output.is_null() {
             return -1;
         }
-        std::ptr::copy_nonoverlapping(SAMPLE.as_ptr(), output, SAMPLE.len());
-        std::ptr::write_bytes(output.add(SAMPLE.len()), b' ', size - SAMPLE.len());
+        std::ptr::copy_nonoverlapping(sample.as_ptr(), output, sample.len());
+        std::ptr::write_bytes(output.add(sample.len()), b' ', padding);
         *consumed += 1;
     }
     size as i32

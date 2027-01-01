@@ -1,0 +1,40 @@
+name: Windows collector
+
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/src/ffi/**'
+      - 'src-tauri/tests/collector_fixture.rs'
+      - 'src-tauri/tests/fixtures/session_collector.rs'
+      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
+      - '.github/workflows/windows-collector.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collector:
+    name: Windows x64 loader (synthetic DLL)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src-tauri
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test sensor errors and event decoding
+        run: cargo test --locked --lib 'ffi::sensor::'
+
+      - name: Build the synthetic collector in the clean checkout
+        run: |
+          if (Test-Path libs/OpenStudyKitCollectors.dll) { throw "Refusing to replace an existing collector." }
+          New-Item -ItemType Directory -Force libs | Out-Null
+          rustc --edition=2021 --crate-type cdylib tests/fixtures/session_collector.rs -o libs/OpenStudyKitCollectors.dll
+
+      - name: Load the DLL and exercise the session lifecycle
+        run: cargo test --locked --test collector_fixture -- --include-ignored
