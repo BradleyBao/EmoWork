@@ -1,0 +1,76 @@
+
+name: PR Agent (DeepSeek V4 Flash)
+
+on:
+  pull_request:
+    types:
+      - opened
+
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  pr_agent:
+    name: PR Agent Review
+
+    # Only run on:
+    # 1. Newly opened PRs
+    # 2. The exact /review command on a PR
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (
+        github.event_name == 'pull_request' ||
+        (
+          github.event_name == 'issue_comment' &&
+          github.event.issue.pull_request != null &&
+          github.event.comment.body == '/review'
+        )
+      )
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Run PR Agent
+        uses: the-pr-agent/pr-agent@main
+
+        env:
+          # GitHub authentication
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          # Model configuration
+          config.model: "openai/deepseek-v4-flash-0731"
+          config.fallback_models: '[]'
+
+          # Token limits
+          config.custom_model_max_tokens: "128000"
+          config.max_model_tokens: "64000"
+
+          # Skip unchanged reviews
+          config.skip_unchanged_diff: "true"
+
+          # OpenAI-compatible API
+          OPENAI.API_BASE: ${{ vars.OPENAI_API_BASE }}
+          OPENAI.KEY: ${{ secrets.OPENAI_API_KEY }}
+
+          # MicuAPI User-Agent
+          LITELLM.EXTRA_HEADERS: '{"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0"}'
+
+          # PR-Agent features
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
+
+          # Only automatically review newly opened PRs
+          github_action_config.pr_actions: '["opened"]'
+
+          # Explicitly disable automatic push handling
+          github_action_config.handle_push_trigger: "false"
+
+          # Response language
+          # config.response_language: "zh-CN"

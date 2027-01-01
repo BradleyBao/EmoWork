@@ -19,10 +19,18 @@ fn app_with_pet() -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {
 }
 
 fn invoke(pet: &WebviewWindow<MockRuntime>, body: Value) -> Result<Value, Value> {
+    invoke_command(pet, "check_in_mood", body)
+}
+
+fn invoke_command(
+    pet: &WebviewWindow<MockRuntime>,
+    cmd: &str,
+    body: Value,
+) -> Result<Value, Value> {
     get_ipc_response(
         pet,
         InvokeRequest {
-            cmd: "check_in_mood".into(),
+            cmd: cmd.into(),
             callback: CallbackFn(0),
             error: CallbackFn(1),
             url: if cfg!(windows) {
@@ -38,6 +46,16 @@ fn invoke(pet: &WebviewWindow<MockRuntime>, body: Value) -> Result<Value, Value>
         },
     )
     .map(|response| response.deserialize().unwrap())
+}
+
+#[test]
+fn cursor_tracking_and_check_ins_share_one_handler() {
+    let (_app, pet) = app_with_pet();
+    assert_eq!(
+        invoke_command(&pet, "get_cursor_position", json!({})).unwrap(),
+        json!({"x": 0.0, "y": 0.0})
+    );
+    assert_eq!(invoke(&pet, json!({"mood": "happy"})).unwrap(), Value::Null);
 }
 
 #[test]
