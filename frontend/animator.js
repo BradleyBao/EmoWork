@@ -1,6 +1,13 @@
 // Procedural rendering engine (subtle 1-2px pixel-art motion + state transitions)
 
-import { Application, Assets, Container, Graphics, Sprite, TextureStyle } from "pixi.js";
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Sprite,
+  TextureStyle,
+} from "pixi.js";
 
 // Keep pixel edges crisp
 TextureStyle.defaultOptions.scaleMode = "nearest";
@@ -8,7 +15,7 @@ TextureStyle.defaultOptions.scaleMode = "nearest";
 const STATE_SPEEDS = {
   idle: 0.08,
   walking: 0.13,
-  walk_quack: 0.10,
+  walk_quack: 0.1,
   sleeping: 0.06,
   interact_happy: 0.12,
   interact_eyes: 0.08,
@@ -51,7 +58,6 @@ const STATE_FRAMES = {
     { tex: 5, dy: -0.15 },
     { tex: 0, dy: 0.0 },
     { tex: 0, dy: 0.3 },
-
   ],
   sleeping: [
     { tex: 0, dy: 0.0 },
@@ -96,19 +102,26 @@ function drawReaction(layer, state, pose, frame) {
   layer.clear();
   if (state === "happy") {
     const note = (x, y, color) => {
-      layer.rect(x, y + 3, 2, 1.5)
+      layer
+        .rect(x, y + 3, 2, 1.5)
         .rect(x + 1, y, 1, 3)
-        .rect(x + 2, y + 0.5, 1.5, 1).fill(color);
+        .rect(x + 2, y + 0.5, 1.5, 1)
+        .fill(color);
     };
     note(0.5, 1.5 + pose.dy, 0x0d9488);
     note(20, 2.5 + Math.abs(frame - 5) * 0.5, 0xc64f7d);
   } else if (state === "appease") {
     // Leave room for the sprite's question mark on the right.
     const top = 0.5 + Math.abs(frame - 5) * 0.2;
-    layer.rect(1, top, 1.5, 1).rect(3.5, top, 1.5, 1)
-      .rect(0.5, top + 1, 5, 1.5).rect(1.5, top + 2.5, 3, 1)
-      .rect(2.5, top + 3.5, 1, 1).fill(0xe14d69)
-      .rect(1, top + 1, 1, 1).fill(0xffc2c8);
+    layer
+      .rect(1, top, 1.5, 1)
+      .rect(3.5, top, 1.5, 1)
+      .rect(0.5, top + 1, 5, 1.5)
+      .rect(1.5, top + 2.5, 3, 1)
+      .rect(2.5, top + 3.5, 1, 1)
+      .fill(0xe14d69)
+      .rect(1, top + 1, 1, 1)
+      .fill(0xffc2c8);
   }
 }
 
@@ -202,7 +215,7 @@ export class DuckAnimator {
         } catch (err) {
           console.warn(`[DuckAnimator] Failed to load texture: ${path}`, err);
         }
-      })
+      }),
     );
   }
 
@@ -215,7 +228,7 @@ export class DuckAnimator {
     const texHeight = texture.height || baseSize.height;
     this.baseFitScale = Math.min(
       baseSize.width / texWidth,
-      baseSize.height / texHeight
+      baseSize.height / texHeight,
     );
     this.duckSprite.scale.set(this.baseFitScale);
   }
@@ -223,15 +236,17 @@ export class DuckAnimator {
   _applySequenceFrame(index) {
     if (this.currentTextures.length === 0) return;
     const seq = this.currentSequence;
-    const pose = seq.length > 0 ? seq[index % seq.length] : { tex: index, dy: 0 };
+    const pose =
+      seq.length > 0 ? seq[index % seq.length] : { tex: index, dy: 0 };
 
-    const texture = this.currentTextures[pose.tex % this.currentTextures.length];
+    const texture =
+      this.currentTextures[pose.tex % this.currentTextures.length];
     this._applyFrameTexture(texture);
 
     const baseSize = this.spriteConfig.frameSize || { width: 32, height: 32 };
     this.duckSprite.position.set(
       baseSize.width / 2,
-      baseSize.height / 2 + (pose.dy || 0)
+      baseSize.height / 2 + (pose.dy || 0),
     );
     this.duckSprite.rotation = pose.rot || 0;
     drawReaction(this.reaction, this.currentState, pose, index);
@@ -278,9 +293,10 @@ export class DuckAnimator {
   setState(nextState, { returnTo = null } = {}) {
     const animations = this.spriteConfig.animations || {};
     // Happy loops with notes. A click uses the same frames once without notes.
-    let clip = nextState === "happy" || nextState === "interacting"
-      ? "interact_happy"
-      : nextState;
+    let clip =
+      nextState === "happy" || nextState === "interacting"
+        ? "interact_happy"
+        : nextState;
     if (!animations[clip]) {
       clip = "idle";
       nextState = "idle";
@@ -298,7 +314,8 @@ export class DuckAnimator {
     this.currentSpeed = STATE_SPEEDS[clip] ?? 0.08;
     this.frameIndex = 0;
     this.elapsedFrames = 0;
-    this.returnState = returnTo ?? (nextState === "interacting" ? "idle" : null);
+    this.returnState =
+      returnTo ?? (nextState === "interacting" ? "idle" : null);
     this._applySequenceFrame(0);
     // WebKit can pause animation frames while still delivering desktop replies.
     this.app?.render();
@@ -312,7 +329,11 @@ export class DuckAnimator {
 
   /** Set the target eye direction (0..11 matching sprite.js interact_eyes). */
   setEyeDirection(index) {
-    if (this.currentState !== "interact_eyes" || this.currentTextures.length === 0) return;
+    if (
+      this.currentState !== "interact_eyes" ||
+      this.currentTextures.length === 0
+    )
+      return;
     const maxIdx = this.currentTextures.length - 1;
     this.eyeTargetIndex = Math.max(0, Math.min(maxIdx, index | 0));
   }
@@ -328,18 +349,18 @@ export class DuckAnimator {
   _stepEyeTransition() {
     // 3x4 Cartesian grid mapping for sprite.js interact_eyes indices: col ∈ {-2,-1,0,1}, row ∈ {-1,0,1}
     const INDEX_TO_GRID = [
-      [0, 0],   // 0: center
-      [0, -1],  // 1: mid-up
-      [1, -1],  // 2: mid-up-right
-      [1, 0],   // 3: mid-right
-      [1, 1],   // 4: mid-down-right
-      [0, 1],   // 5: mid-down
-      [-1, 1],  // 6: mid-down-left
-      [-1, 0],  // 7: mid-left
+      [0, 0], // 0: center
+      [0, -1], // 1: mid-up
+      [1, -1], // 2: mid-up-right
+      [1, 0], // 3: mid-right
+      [1, 1], // 4: mid-down-right
+      [0, 1], // 5: mid-down
+      [-1, 1], // 6: mid-down-left
+      [-1, 0], // 7: mid-left
       [-1, -1], // 8: mid-up-left
-      [-2, 0],  // 9: far-left
+      [-2, 0], // 9: far-left
       [-2, -1], // 10: far-left-up
-      [-2, 1],  // 11: far-left-down
+      [-2, 1], // 11: far-left-down
     ];
     const [curCol, curRow] = INDEX_TO_GRID[this.frameIndex] || [0, 0];
     const [tgtCol, tgtRow] = INDEX_TO_GRID[this.eyeTargetIndex] || [0, 0];
@@ -348,7 +369,9 @@ export class DuckAnimator {
     // Move one cell per axis along the shortest monotonic grid path (no dipping through center)
     const nextCol = curCol + Math.sign(tgtCol - curCol);
     const nextRow = curRow + Math.sign(tgtRow - curRow);
-    const nextIndex = INDEX_TO_GRID.findIndex(([c, r]) => c === nextCol && r === nextRow);
+    const nextIndex = INDEX_TO_GRID.findIndex(
+      ([c, r]) => c === nextCol && r === nextRow,
+    );
     this._showEyeFrame(nextIndex >= 0 ? nextIndex : this.eyeTargetIndex);
   }
 
@@ -365,14 +388,17 @@ export class DuckAnimator {
     if (this.app?.renderer) {
       this.app.renderer.resize(
         baseSize.width * nextScale,
-        baseSize.height * nextScale
+        baseSize.height * nextScale,
       );
     }
   }
 
   _update(ticker) {
     if (this.currentState === "interact_eyes") {
-      if (this.currentTextures.length > 0 && this.frameIndex !== this.eyeTargetIndex) {
+      if (
+        this.currentTextures.length > 0 &&
+        this.frameIndex !== this.eyeTargetIndex
+      ) {
         this.eyeStepElapsed += ticker.deltaTime;
         // ~60ms per step at 60fps (deltaTime ~= 1 per frame)
         if (this.eyeStepElapsed >= 3.5) {

@@ -36,9 +36,11 @@ Open Demo controls to try the animations and reminders. Keys `1` through `6` sel
 
 For a browser preview, run `python3 -m http.server 48763 --bind 127.0.0.1 --directory frontend` from the project root and open `http://127.0.0.1:48763`. The preview labels simulated replies. Use the desktop app to test the Rust connection.
 
-## Check the frontend
+## Check frontend changes
 
-Run `npm --prefix frontend test` with Node.js 20 or newer for the bridge tests. They need no package installation. For browser integration tests, leave the preview server running and use a second terminal at the project root. Install Playwright under `tests/` to keep its files outside the packaged frontend.
+To match Frontend CI, use Node.js 22 (22.12 or later). From `frontend/`, run `npm ci` once and then `npm run check` before pushing. This checks formatting with Prettier and validates `index.html` with HTML-Validate. Run `npm run format` to apply Prettier formatting.
+
+From the project root, run `npm --prefix frontend test` for the bridge tests. They need no package installation. For browser integration tests, leave the preview server running and use a second terminal at the project root. Install Playwright under `tests/` to keep its files outside the packaged frontend.
 
 ```sh
 npm install --prefix tests --no-save --package-lock=false playwright

@@ -4,7 +4,11 @@
   "description": "",
   "main": "animator.js",
   "scripts": {
-    "test": "node --test ../tests/bridge.test.mjs"
+    "test": "node --test ../tests/bridge.test.mjs",
+    "format": "prettier --write \"*.html\" \"*.js\" \"*.css\"",
+    "format:check": "prettier --check \"*.html\" \"*.js\" \"*.css\"",
+    "html:check": "html-validate index.html",
+    "check": "npm run format:check && npm run html:check"
   },
   "keywords": [],
   "author": "",
@@ -12,5 +16,9 @@
   "type": "module",
   "dependencies": {
     "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "html-validate": "^10.5.0",
+    "prettier": "^3.7.4"
   }
 }
