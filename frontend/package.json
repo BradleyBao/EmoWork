@@ -4,6 +4,7 @@
   "description": "",
   "main": "animator.js",
   "scripts": {
+    "test": "node --test ../tests/bridge.test.mjs",
     "format": "prettier --write \"*.html\" \"*.js\" \"*.css\"",
     "format:check": "prettier --check \"*.html\" \"*.js\" \"*.css\"",
     "html:check": "html-validate index.html",

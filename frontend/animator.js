@@ -1,6 +1,13 @@
 // Procedural rendering engine (subtle 1-2px pixel-art motion + state transitions)
 
-import { Application, Assets, Container, Sprite, TextureStyle } from "pixi.js";
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Sprite,
+  TextureStyle,
+} from "pixi.js";
 
 // Keep pixel edges crisp
 TextureStyle.defaultOptions.scaleMode = "nearest";
@@ -90,6 +97,34 @@ const STATE_FRAMES = {
   ],
 };
 
+// The sprite supplies the wing motion. Draw only the check-in accents.
+function drawReaction(layer, state, pose, frame) {
+  layer.clear();
+  if (state === "happy") {
+    const note = (x, y, color) => {
+      layer
+        .rect(x, y + 3, 2, 1.5)
+        .rect(x + 1, y, 1, 3)
+        .rect(x + 2, y + 0.5, 1.5, 1)
+        .fill(color);
+    };
+    note(0.5, 1.5 + pose.dy, 0x0d9488);
+    note(20, 2.5 + Math.abs(frame - 5) * 0.5, 0xc64f7d);
+  } else if (state === "appease") {
+    // Leave room for the sprite's question mark on the right.
+    const top = 0.5 + Math.abs(frame - 5) * 0.2;
+    layer
+      .rect(1, top, 1.5, 1)
+      .rect(3.5, top, 1.5, 1)
+      .rect(0.5, top + 1, 5, 1.5)
+      .rect(1.5, top + 2.5, 3, 1)
+      .rect(2.5, top + 3.5, 1, 1)
+      .fill(0xe14d69)
+      .rect(1, top + 1, 1, 1)
+      .fill(0xffc2c8);
+  }
+}
+
 export class DuckAnimator {
   /**
    * @param {object} options
@@ -109,6 +144,7 @@ export class DuckAnimator {
 
     this.app = null;
     this.stageContainer = new Container();
+    this.reaction = new Graphics();
     this.duckSprite = new Sprite();
 
     this.textureMap = new Map(); // path -> Texture
@@ -150,7 +186,7 @@ export class DuckAnimator {
     this.duckSprite.anchor.set(0.5);
     this.duckSprite.position.set(baseSize.width / 2, baseSize.height / 2);
 
-    this.stageContainer.addChild(this.duckSprite);
+    this.stageContainer.addChild(this.reaction, this.duckSprite);
     this.app.stage.addChild(this.stageContainer);
 
     await this.preloadAnimations();
@@ -213,6 +249,7 @@ export class DuckAnimator {
       baseSize.height / 2 + (pose.dy || 0),
     );
     this.duckSprite.rotation = pose.rot || 0;
+    drawReaction(this.reaction, this.currentState, pose, index);
 
     if (pose.quack) {
       this._playQuackSound();
@@ -248,7 +285,6 @@ export class DuckAnimator {
     }
   }
 
-  // change duck action: 'idle' | 'walking' | 'sleeping' | 'interacting'
   /**
    * @param {string} nextState
    * @param {object} [options]
@@ -256,27 +292,39 @@ export class DuckAnimator {
    */
   setState(nextState, { returnTo = null } = {}) {
     const animations = this.spriteConfig.animations || {};
-    const targetState = animations[nextState] ? nextState : "idle";
-    const paths = animations[targetState] || [];
+    // Happy loops with notes. A click uses the same frames once without notes.
+    let clip =
+      nextState === "happy" || nextState === "interacting"
+        ? "interact_happy"
+        : nextState;
+    if (!animations[clip]) {
+      clip = "idle";
+      nextState = "idle";
+    }
+    const paths = animations[clip] || [];
     const textures = paths
       .map((path) => this.textureMap.get(path))
       .filter(Boolean);
 
     if (textures.length === 0) return;
 
-    this.currentState = targetState;
+    this.currentState = nextState;
     this.currentTextures = textures;
-    this.currentSequence = STATE_FRAMES[targetState] || [];
+    this.currentSequence = STATE_FRAMES[clip] || [];
+    this.currentSpeed = STATE_SPEEDS[clip] ?? 0.08;
     this.frameIndex = 0;
     this.elapsedFrames = 0;
-    this.returnState = returnTo;
+    this.returnState =
+      returnTo ?? (nextState === "interacting" ? "idle" : null);
     this._applySequenceFrame(0);
-    this.onStateChange?.(targetState);
+    // WebKit can pause animation frames while still delivering desktop replies.
+    this.app?.render();
+    this.onStateChange?.(nextState);
   }
 
   /** Play the happy/interacting animation once and return to idle. */
   triggerInteraction() {
-    this.setState("interact_happy", { returnTo: "idle" });
+    this.setState("interacting");
   }
 
   /** Set the target eye direction (0..11 matching sprite.js interact_eyes). */
@@ -365,8 +413,7 @@ export class DuckAnimator {
       this.currentSequence.length || this.currentTextures.length;
     if (totalFrames <= 1) return;
 
-    const speed = STATE_SPEEDS[this.currentState] ?? 0.08;
-    this.elapsedFrames += speed * ticker.deltaTime;
+    this.elapsedFrames += this.currentSpeed * ticker.deltaTime;
 
     if (this.elapsedFrames >= 1) {
       const step = Math.floor(this.elapsedFrames);

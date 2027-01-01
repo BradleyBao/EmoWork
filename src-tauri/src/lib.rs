@@ -7,7 +7,9 @@ struct CursorPosition {
 }
 
 #[tauri::command]
-fn get_cursor_position(window: tauri::WebviewWindow) -> Option<CursorPosition> {
+fn get_cursor_position<R: tauri::Runtime>(
+    window: tauri::WebviewWindow<R>,
+) -> Option<CursorPosition> {
     let cursor = window.cursor_position().ok()?;
     let win_pos = window.inner_position().ok()?;
     let scale = window.scale_factor().ok()?;
@@ -22,8 +24,7 @@ fn get_cursor_position(window: tauri::WebviewWindow) -> Option<CursorPosition> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_cursor_position])
+    check_ins::register(tauri::Builder::default())
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {
@@ -50,6 +51,10 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(check_ins::on_event);
 }
+
+mod check_ins;
+pub mod models;

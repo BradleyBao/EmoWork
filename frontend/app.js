@@ -1,39 +1,145 @@
-// This is for testing sprite.js and animator.js @Keer
-
 import { CAMPUS_DUCK_SPRITE } from "./sprite.js";
 import { DuckAnimator } from "./animator.js";
 import { setupDuckInteraction } from "./interaction.js";
+import { connectPet } from "./bridge.js";
 
 const canvas = document.querySelector("#pet-canvas");
+const dialogue = document.querySelector("#dialogue-text");
+const moods = document.querySelector("#mood-checkin");
+const controls = document.querySelector("#state-controls");
 const stateLabel = document.querySelector("#current-state");
+const moodDemo = controls.querySelector('[data-demo="mood"]');
+const checkInPrompt = "How are you feeling?";
+const stateNames = {
+  walk_quack: "walking & quacking",
+  interact_eyes: "eye tracking",
+};
+
 const animator = new DuckAnimator({
   canvas,
   spriteConfig: CAMPUS_DUCK_SPRITE,
   pixelScale: 6,
   onStateChange(state) {
-    if (stateLabel) stateLabel.textContent = state;
+    stateLabel.textContent = stateNames[state] ?? state;
   },
 });
 
-await animator.init();
-setupDuckInteraction(canvas, animator);
+function show({ state, message, mood }) {
+  for (const button of moods.querySelectorAll("[data-mood]")) {
+    if (button.dataset.mood === mood)
+      button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
+  dialogue.textContent = message;
+  animator.setState(state);
+}
 
-// Bind state test buttons
-document
-  .querySelectorAll("#state-controls button[data-state]")
-  .forEach((btn) => {
-    btn.addEventListener("click", () => {
-      animator.setState(btn.dataset.state);
-    });
+// Reminders here are manual demos only. They never submit a mood to Rust.
+const demos = {
+  idle: { state: "idle", message: checkInPrompt },
+  walking: { state: "walking", message: "Let’s take a few steps." },
+  sleeping: { state: "sleeping", message: "Time for a little nap." },
+  water: { state: "interacting", message: "How about a sip of water?" },
+  grass: {
+    state: "walking",
+    message: "Let’s step outside for some fresh air.",
+  },
+  mood: { state: "idle", message: checkInPrompt },
+  appease: { state: "appease", message: "I’m here with you." },
+  interact_eyes: {
+    state: "interact_eyes",
+    message: "Move your pointer around me.",
+  },
+  interacting: { state: "interacting", message: "Hello there!" },
+  walk_quack: { state: "walk_quack", message: "Quack!" },
+};
+
+function runDemo(button) {
+  if (button.disabled) return;
+  show(demos[button.dataset.demo]);
+  if (button.dataset.demo === "mood") {
+    moods.querySelector("button").focus();
+  }
+}
+
+function bindDemos() {
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-demo]");
+    if (button) runDemo(button);
   });
+  window.addEventListener("keydown", (event) => {
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.target.isContentEditable ||
+      event.target.matches?.("input, textarea, select") ||
+      !/^[1-8]$/.test(event.key)
+    )
+      return;
 
-// Use keyboard 1,2,3,4,5 to test states
-window.addEventListener("keydown", (event) => {
-  if (event.key === "1") animator.setState("idle");
-  if (event.key === "2") animator.setState("walking");
-  if (event.key === "3") animator.setState("sleeping");
-  if (event.key === "4") animator.setState("interact_happy");
-  if (event.key === "5") animator.setState("walk_quack");
-  if (event.key === "6") animator.setState("interact_eyes");
-  if (event.key === "7") animator.setState("appease");
-});
+    runDemo(controls.querySelector(`[data-key="${event.key}"]`));
+  });
+}
+
+async function start() {
+  dialogue.textContent = "Waking up…";
+  try {
+    await animator.init();
+  } catch (error) {
+    console.error("Duck initialization failed", error);
+    dialogue.textContent =
+      "The duck couldn’t load. Check graphics support and reload.";
+    return;
+  }
+  setupDuckInteraction(canvas, animator);
+  bindDemos();
+  controls.disabled = false;
+  moodDemo.disabled = true;
+
+  let pet;
+  try {
+    pet = await connectPet(show, () => {
+      dialogue.textContent = "I couldn’t read that reply. Please try again.";
+    });
+  } catch (error) {
+    console.error("Check-in connection failed", error);
+    const note = document.querySelector("#preview-note");
+    note.textContent = "Check-ins are unavailable. Reopen EmoWork to retry.";
+    note.hidden = false;
+    dialogue.textContent = "You can still try the duck demos.";
+    return;
+  }
+
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) pet.disconnect();
+  });
+  document.querySelector("#preview-note").hidden = !pet.preview;
+  dialogue.textContent = checkInPrompt;
+  moods.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-mood]");
+    if (!button || moods.disabled) return;
+    const restoreFocus = document.activeElement === button;
+    moods.disabled = true;
+    moodDemo.disabled = true;
+    try {
+      await pet.checkIn(button.dataset.mood);
+    } catch (error) {
+      console.error("Mood check-in failed", error);
+      dialogue.textContent = "Check-in failed. Please choose a mood to retry.";
+    } finally {
+      moods.disabled = false;
+      moodDemo.disabled = false;
+      if (restoreFocus && document.activeElement === document.body)
+        button.focus();
+    }
+  });
+  moodDemo.disabled = false;
+  moods.disabled = false;
+}
+
+await start();
