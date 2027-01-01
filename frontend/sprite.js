@@ -1,15 +1,5 @@
 // TODO Pixel Dictionaries (pet itself, water cup, calendar tools, and all other pixel-like sprites)
 // Read docs/STRUCTURE.md for details
-const awakeFrames = [
-  "./assets/duck/idle-0.png",
-  "./assets/duck/idle-1.png",
-];
-const flapFrames = [
-  "./assets/duck/interact-trans-0.png",
-  "./assets/duck/interact-trans-1.png",
-  "./assets/duck/interact-0.png",
-];
-
 export const CAMPUS_DUCK_SPRITE = {
   id: "campus-duck",
   frameSize: { width: 24, height: 24 },
@@ -24,10 +14,10 @@ export const CAMPUS_DUCK_SPRITE = {
 
   // Status and their png
   animations: {
-    idle: awakeFrames,
-    appease: awakeFrames,
-    happy: flapFrames,
-    interacting: flapFrames,
+    idle: [
+      "./assets/duck/idle-0.png",
+      "./assets/duck/idle-1.png",
+    ],
     walking: [
       "./assets/duck/walk-0.png",
       "./assets/duck/walk-1.png",
@@ -49,6 +39,32 @@ export const CAMPUS_DUCK_SPRITE = {
       "./assets/duck/sleep-1.png",
       "./assets/duck/sleep-2.png",
       "./assets/duck/sleep-3.png",
+    ],
+    interact_happy: [
+      "./assets/duck/interact-trans-0.png",
+      "./assets/duck/interact-trans-1.png",
+      "./assets/duck/interact-0.png",
+    ],
+    // Index order: 0=center, 1..8=mid directions, 9=far left, 10=far up-left, 11=far down-left
+    interact_eyes: [
+      "./assets/duck/idle-1.png",
+      "./assets/duck/interact-eyes-mid-up.png",
+      "./assets/duck/interact-eyes-mid-up-right.png",
+      "./assets/duck/interact-eyes-mid-right.png",
+      "./assets/duck/interact-eyes-mid-down-right.png",
+      "./assets/duck/interact-eyes-mid-down.png",
+      "./assets/duck/interact-eyes-mid-down-left.png",
+      "./assets/duck/interact-eyes-mid-left.png",
+      "./assets/duck/interact-eyes-mid-up-left.png",
+      "./assets/duck/interact-eyes-left.png",
+      "./assets/duck/interact-eyes-left-up.png",
+      "./assets/duck/interact-eyes-left-down.png",
+    ],
+    appease: [
+      "./assets/duck/idle-1.png",
+      "./assets/duck/appease-trans-0.png",
+      "./assets/duck/appease-trans-1.png",
+      "./assets/duck/appease-0.png",
     ],
   },
 

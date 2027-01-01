@@ -23,7 +23,7 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 ### `animator.js`
 
-- Own the canvas render loop and the character's current visual state: idle, walking, sleeping, interacting, happy and appease.
+- Own the canvas render loop and the duck's current animation. The demo supports `idle`, `walking`, `sleeping`, `interact_happy`, `walk_quack`, `interact_eyes` and `appease`.
 - Implement breathing, blinking, walking, jumping, sleeping, and teleport effects. Make interactions interrupt idle or movement immediately.
 - Draw eye tracking, expressions, and sleep particles from the current state. Keep the frame rate and animation timing independent of the routine polling interval.
 - Draw expressions and props from `sprite.js`. Resize the canvas for device pixel ratio without blurring the pixels.
@@ -39,16 +39,16 @@ Frontend owners: `@24MY24`, `@saitoaya-07`. Rust owners: `@BradleyBao`, `@TommCh
 
 - Keep Tauri command names, event names, and payload conversion in `bridge.js`. Report user actions and mood check-ins to Rust; receive pet state, reminder, and dialogue updates from Rust.
 - Make the frontend usable in a normal browser with a small local stub or clear disabled state when Tauri is absent.
-- In `app.js`, initialize the renderer, input handlers, and bridge once. Add the planned `1`-`6` demo shortcuts for idle, walking, sleeping, water, grass, and mood check-in; keep them separate from normal input.
+- In `app.js`, initialize the renderer, input handlers and bridge once. Keys `1` through `6` select idle, walking, sleeping, water, grass and the mood prompt. Keys `7` and `8` show Appease and eye tracking. The shortcuts ignore modified keys and text input.
 - Agree on one payload shape with the Rust owners before wiring the first event. Do not invent parallel frontend-only and Rust-only state names.
 
 ## Rust and Tauri: `src-tauri/`
 
-The current Tauri config opens a standard 800 x 600 window. A transparent, frameless, always-on-top pet window is planned work and should be tested after the basic frontend renders. The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL and the OpenAI integration are pending.
+Tauri opens a 500 × 500 transparent, frameless, always-on-top window. Register `get_cursor_position` and `check_in_mood` together so the duck can track the cursor and respond to check-ins in the same window. The sensor adapter requests session activity through the local native library. Verification with the real Windows DLL and the OpenAI integration are pending.
 
 ### Mood check-in contract for #7 and #8
 
-Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood`. Rust emits one `CheckInReply` to the calling window, then resolves the command without a payload. Render the message as plain text and pass the state to the animator.
+Register a listener for `pet-directive` in `frontend/bridge.js` before enabling the mood controls. Invoke `check_in_mood` with `mood`. Rust emits one `CheckInReply` to the calling window, then resolves the command without a payload. Render the message as plain text. Map the `happy` reply to the animator's looping `interact_happy` state. The `idle` and `appease` names already match.
 
 | Reported mood | Reply state | What the duck does                               |
 | ------------- | ----------- | ------------------------------------------------ |
@@ -57,7 +57,7 @@ Register a listener for `pet-directive` in `frontend/bridge.js` before enabling 
 | tired         | appease     | Stays awake and raises a wing with a heart (#25) |
 | stressed      | appease     | Offers the same comfort with a breathing prompt  |
 
-Sending `{"mood":"tired"}` produces `{"kind":"check_in","mood":"tired","state":"appease","message":"Want to rest your eyes for a minute?"}`. The `interacting` animation plays once for an immediate action such as a click. Check-ins never request `interacting` or `sleeping`.
+Sending `{"mood":"tired"}` produces `{"kind":"check_in","mood":"tired","state":"appease","message":"Want to rest your eyes for a minute?"}`. A click on the idle duck plays `interact_happy` once and returns to idle. Check-ins never request `sleeping`.
 
 `src/check_ins.rs` handles check-ins in order on one background task. It rejects submissions when the queue is full and stops on exit. Invalid input produces no event and leaves the previous report unchanged. The worker keeps the latest self-report in memory. Check-ins never start a collector. In a browser the bridge simulates replies locally. A failed desktop connection disables check-ins and leaves the animation demos available.
 

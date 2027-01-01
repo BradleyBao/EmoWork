@@ -10,14 +10,17 @@ const controls = document.querySelector("#state-controls");
 const stateLabel = document.querySelector("#current-state");
 const moodDemo = controls.querySelector('[data-demo="mood"]');
 const checkInPrompt = "How are you feeling?";
+const stateNames = {
+  walk_quack: "walking & quacking",
+  interact_eyes: "eye tracking",
+};
 
 const animator = new DuckAnimator({
   canvas,
   spriteConfig: CAMPUS_DUCK_SPRITE,
   pixelScale: 6,
   onStateChange(state) {
-    stateLabel.textContent =
-      state === "walk_quack" ? "walking & quacking" : state;
+    stateLabel.textContent = stateNames[state] ?? state;
   },
 });
 
@@ -42,6 +45,11 @@ const demos = {
     message: "Let’s step outside for some fresh air.",
   },
   mood: { state: "idle", message: checkInPrompt },
+  appease: { state: "appease", message: "I’m here with you." },
+  interact_eyes: {
+    state: "interact_eyes",
+    message: "Move your pointer around me.",
+  },
   interacting: { state: "interacting", message: "Hello there!" },
   walk_quack: { state: "walk_quack", message: "Quack!" },
 };
@@ -70,7 +78,7 @@ function bindDemos() {
       event.shiftKey ||
       event.target.isContentEditable ||
       event.target.matches?.("input, textarea, select") ||
-      !/^[1-6]$/.test(event.key)
+      !/^[1-8]$/.test(event.key)
     )
       return;
 

@@ -16,13 +16,12 @@
   </head>
   <body>
     <main id="app" aria-label="EmoWork desktop companion">
-      <section aria-label="Companion canvas">
+      <section id="companion" aria-label="Companion">
+        <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
+          <p id="dialogue-text"></p>
+        </aside>
         <canvas id="pet-canvas" aria-label="Pixel companion sprite"></canvas>
       </section>
-
-      <aside id="dialogue-bubble" aria-live="polite" aria-label="Companion dialogue">
-        <p id="dialogue-text"></p>
-      </aside>
 
       <fieldset id="mood-checkin" aria-label="How are you feeling?" disabled>
         <button type="button" data-mood="happy">Happy</button>
@@ -41,10 +40,12 @@
           <button type="button" data-demo="water" data-key="4">4 · Water</button>
           <button type="button" data-demo="grass" data-key="5">5 · Grass</button>
           <button type="button" data-demo="mood" data-key="6">6 · Mood</button>
+          <button type="button" data-demo="appease" data-key="7">7 · Appease</button>
+          <button type="button" data-demo="interact_eyes" data-key="8">8 · Eyes</button>
           <button type="button" data-demo="interacting">Interact</button>
           <button type="button" data-demo="walk_quack">Walk &amp; Quack</button>
         </fieldset>
-        <p>Press 1–6 or choose a demo. Click the idle duck to make it flap.</p>
+        <p>Click the idle duck to flap, double-click to walk and quack, or drag it to move the desktop window.</p>
       </details>
     </main>
     <script type="module" src="./app.js"></script>

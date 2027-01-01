@@ -1,6 +1,5 @@
 body {
   margin: 0;
-  background: #f7f8ee;
   color: #193f34;
   font:
     16px/1.4 system-ui,
@@ -22,13 +21,19 @@ body {
   flex: none;
 }
 
-#app #dialogue-bubble {
-  order: -1;
-  position: relative;
-  inset: auto;
-  margin-top: auto;
-  box-sizing: border-box;
+#app #companion {
+  position: static;
+  z-index: auto;
+  order: 0;
   width: min(100%, 360px);
+  gap: 10px;
+  margin-top: auto;
+}
+
+#app #dialogue-bubble {
+  position: relative;
+  margin: 0;
+  width: 100%;
   max-width: none;
   padding: 14px;
   border: 1px solid #98b5a4;
@@ -113,15 +118,26 @@ body {
   outline-offset: 2px;
 }
 
-#preview-note,
-#test-guide {
+#app #preview-note,
+#app #test-guide {
   font-size: 14px;
   color: #405e53;
+  background: #f7f8ee;
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+
+#app #preview-note {
+  padding-block: 3px;
+  text-align: center;
 }
 
 #app #test-guide {
-  background: transparent;
   margin-bottom: auto;
+}
+
+#app #test-guide[open] {
+  padding-bottom: 10px;
 }
 
 summary {
@@ -136,7 +152,7 @@ summary span {
 
 #app #state-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr));
 }
 
 #app #state-controls button {
@@ -148,10 +164,26 @@ summary span {
   margin-top: 10px;
 }
 
+@media (min-width: 444px) {
+  #app #state-controls button:not([data-key]) {
+    grid-column: span 2;
+  }
+}
+
 @media (max-height: 540px) {
   #app {
     padding-block: 10px;
     gap: 7px;
+  }
+
+  #app #dialogue-bubble {
+    padding: 8px;
+  }
+
+  #app:has(#test-guide[open]) #pet-canvas {
+    /* Override Pixi's inline display size without resizing the render buffer. */
+    width: 108px !important;
+    height: 108px !important;
   }
 }
 

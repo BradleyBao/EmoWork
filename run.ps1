@@ -1,5 +1,4 @@
 $ErrorActionPreference = "Stop"
-Set-Location -LiteralPath (Join-Path $PSScriptRoot "src-tauri")
 Write-Host "=== EmoWork Launch Check (Windows) ===" -ForegroundColor Cyan
 
 # Detect and auto install rust
@@ -28,5 +27,12 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "[3/3] Launching EmoWork..." -ForegroundColor Cyan
 
-cargo tauri dev
-exit $LASTEXITCODE
+Push-Location -LiteralPath (Join-Path $PSScriptRoot "src-tauri")
+try {
+    cargo tauri dev
+    $result = $LASTEXITCODE
+}
+finally {
+    Pop-Location
+}
+exit $result

@@ -54,6 +54,8 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
     ["3", "sleeping", /nap/],
     ["4", "interacting", /water/],
     ["5", "walking", /outside/],
+    ["7", "appease", /here/],
+    ["8", "eye tracking", /pointer/],
     ["6", "idle", /feeling/],
   ]) {
     await page.keyboard.press(key);
@@ -65,7 +67,16 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
   await page.keyboard.press("Control+3");
   assert.equal(await state(), "idle");
   await page.click("#pet-canvas");
-  assert.equal(await state(), "interacting");
+  // The first click is deferred until the double-click window closes.
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#current-state").textContent === "interacting",
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#current-state").textContent === "idle",
+  );
+  await page.dblclick("#pet-canvas");
+  assert.equal(await state(), "walking & quacking");
   await page.waitForFunction(
     () => document.querySelector("#current-state").textContent === "idle",
   );
@@ -93,6 +104,61 @@ test("browser preview, demo shortcuts, click recovery and small windows", async 
       );
     assert.ok(fits, `check-in at ${width}x${height}`);
   }
+});
+
+test("dragging, cursor tracking and check-ins share the desktop bridge", async (t) => {
+  const page = await openApp(t, () => {
+    window.drags = 0;
+    window.commands = [];
+    window.__TAURI__ = {
+      window: {
+        getCurrentWindow: () => ({ startDragging: () => window.drags++ }),
+      },
+      event: {
+        async listen(name, handler) {
+          window.reply = (payload) => handler({ payload });
+          return () => {};
+        },
+      },
+      core: {
+        async invoke(command, args) {
+          window.commands.push(command);
+          if (command === "get_cursor_position") return { x: -100, y: -100 };
+          window.reply({
+            kind: "check_in",
+            mood: args.mood,
+            state: "appease",
+            message: "Time for a break?",
+          });
+        },
+      },
+    };
+  });
+  await page.setViewportSize({ width: 500, height: 500 });
+  const canvas = page.locator("#pet-canvas");
+  const { x, y, width, height } = await canvas.boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width, y + height / 2, { steps: 4 });
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.drags), 1);
+  assert.equal(await page.textContent("#current-state"), "idle");
+  assert.deepEqual(await page.evaluate(() => window.commands), []);
+
+  await page.click("summary");
+  await page.click("[data-demo=interact_eyes]");
+  await page.waitForFunction(() =>
+    window.commands.includes("get_cursor_position"),
+  );
+  await page.click("[data-mood=tired]");
+  assert.equal(await page.textContent("#current-state"), "appease");
+  assert.equal(await page.textContent("#dialogue-text"), "Time for a break?");
+  const commands = await page.evaluate(() => window.commands);
+  assert.deepEqual(
+    commands.filter((cmd) => cmd !== "get_cursor_position"),
+    ["check_in_mood"],
+  );
+  assert.equal(commands.at(-1), "check_in_mood");
 });
 
 test("desktop waits for its one listener, prevents double submits and recovers after failure", async (t) => {

@@ -79,7 +79,10 @@ async fn check_in_mood<R: Runtime>(
 pub(super) fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder
         .manage(CheckIns::<R>::start())
-        .invoke_handler(tauri::generate_handler![check_in_mood])
+        .invoke_handler(tauri::generate_handler![
+            check_in_mood,
+            crate::get_cursor_position
+        ])
 }
 
 #[cfg(test)]
